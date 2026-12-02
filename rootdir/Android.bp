@@ -30,20 +30,8 @@ sh_binary {
 }
 
 sh_binary {
-    name: "init.qcom.coex.sh",
-    src: "bin/init.qcom.coex.sh",
-    vendor: true,
-}
-
-sh_binary {
     name: "init.qcom.early_boot.sh",
     src: "bin/init.qcom.early_boot.sh",
-    vendor: true,
-}
-
-sh_binary {
-    name: "init.qcom.efs.sync.sh",
-    src: "bin/init.qcom.efs.sync.sh",
     vendor: true,
 }
 
@@ -78,12 +66,6 @@ sh_binary {
 }
 
 sh_binary {
-    name: "init.qti.chg_policy.sh",
-    src: "bin/init.qti.chg_policy.sh",
-    vendor: true,
-}
-
-sh_binary {
     name: "init.qti.dcvs.sh",
     src: "bin/init.qti.dcvs.sh",
     vendor: true,
@@ -96,12 +78,6 @@ sh_binary {
 sh_binary {
     name: "init.qti.qcv.sh",
     src: "bin/init.qti.qcv.sh",
-    vendor: true,
-}
-
-sh_binary {
-    name: "qca6234-service.sh",
-    src: "bin/qca6234-service.sh",
     vendor: true,
 }
 
@@ -128,22 +104,8 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "init.qti.ufs.rc",
-    src: "etc/init.qti.ufs.rc",
-    sub_dir: "init/hw",
-    vendor: true,
-}
-
-prebuilt_etc {
     name: "init.target.rc",
     src: "etc/init.target.rc",
-    sub_dir: "init/hw",
-    vendor: true,
-}
-
-prebuilt_etc {
-    name: "init.target.wigig.rc",
-    src: "etc/init.target.wigig.rc",
     sub_dir: "init/hw",
     vendor: true,
 }
