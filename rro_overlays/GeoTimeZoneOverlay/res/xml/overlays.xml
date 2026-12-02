@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<overlay>
+    <item
+        target="bool/config_enablePrimaryLocationTimeZoneProvider"
+        value="@bool/config_enablePrimaryLocationTimeZoneProvider" />
+    <item
+        target="string/config_primaryLocationTimeZoneProviderPackageName"
+        value="@string/config_primaryLocationTimeZoneProviderPackageName" />
+</overlay>

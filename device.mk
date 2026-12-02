@@ -547,8 +547,12 @@ PRODUCT_PACKAGES += \
 # changed with DEVICE_PACKAGE_OVERLAYS. Ship a static RRO on /system_ext
 # instead; WifiCustomization allows policy "system" and IdmapManager treats
 # system_ext as the system partition.
+# F5: the primary location time zone provider settings are framework-res
+# resources. Package their device-specific values in a static framework RRO;
+# the provider package and its permission grant are configured separately.
 PRODUCT_PACKAGES += \
-    WifiSaeOverlay
+    WifiSaeOverlay \
+    GeoTimeZoneOverlay
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
