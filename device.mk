@@ -554,6 +554,9 @@ PRODUCT_PACKAGES += \
     WifiSaeOverlay \
     GeoTimeZoneOverlay
 
+# Enable framework sleep behavior for the gpio-keys SW_LID input.
+PRODUCT_PACKAGES += LidOverlay
+
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
     $(LOCAL_PATH)/wifi/WCNSS_qcom_cfg_qca6390.ini:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/qca6390/WCNSS_qcom_cfg.ini \
