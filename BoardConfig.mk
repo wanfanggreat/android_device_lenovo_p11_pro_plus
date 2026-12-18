@@ -17,7 +17,11 @@ AB_OTA_PARTITIONS += \
     product \
     system_ext \
     vendor \
-    odm
+    odm \
+    boot \
+    dtbo \
+    recovery \
+    vbmeta
 
 # Architecture
 TARGET_ARCH := arm64
