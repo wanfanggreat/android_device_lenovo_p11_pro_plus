@@ -1218,9 +1218,13 @@ vendor/lib64/libcodec2_store_dolby.so
 vendor/lib64/libdapparamstorage.so
 vendor/lib64/libdeccfg.so
 vendor/lib64/libdlbdsservice.so
+# libdlbpreg.so：libswdap.so/libdlbvol.so 的 DT_NEEDED，缺失时两库 dlopen
+# 失败、dap/dlb_* effect 无法注册（原厂 32/64 位 blob）。
+vendor/lib64/libdlbpreg.so
 vendor/lib64/vendor.dolby.hardware.dms@2.0-impl.so
 vendor/lib64/vendor.dolby.hardware.dms@2.0.so
 vendor/lib/libdapparamstorage.so
+vendor/lib/libdlbpreg.so
 vendor/lib/vendor.dolby.hardware.dms@2.0.so
 
 # Media configs
