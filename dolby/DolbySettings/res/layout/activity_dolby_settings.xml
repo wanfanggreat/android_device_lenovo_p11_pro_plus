@@ -20,14 +20,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Body1"/>
+        android:textAppearance="@android:style/TextAppearance.Material.Body1"/>
 
     <TextView
         android:id="@+id/text_service_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Body2"/>
+        android:textAppearance="@android:style/TextAppearance.Material.Body2"/>
 
     <TextView
         android:id="@+id/text_mode_title"
@@ -35,7 +35,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="@string/mode_category_title"
-        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Subhead"/>
+        android:textAppearance="@android:style/TextAppearance.Material.Subhead"/>
 
     <RadioGroup
         android:id="@+id/radio_mode"
@@ -69,5 +69,5 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="@string/note_indirect"
-        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Body2"/>
+        android:textAppearance="@android:style/TextAppearance.Material.Body2"/>
 </LinearLayout>
