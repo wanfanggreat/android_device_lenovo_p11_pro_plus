@@ -10,6 +10,13 @@
 # 复用 QTI Codec2 的 mediacodec_exec 域。
 /vendor/bin/hw/vendor\.dolby\.media\.c2@1\.0-service                     u:object_r:mediacodec_exec:s0
 
+# Media / Dolby DMS (DAX3): vendor.dolby.hardware.dms@2.0::IDms/default。
+# 不标 hal_dms_default_exec 时 binary 仅为 vendor_file，init 无法 transition
+# 进 DMS 域、服务从未运行（原厂 file_contexts 同名标签）。数据目录由
+# DMS rc 在 post-fs-data 创建（mkdir /data/vendor/dolby 0770 media media）。
+/vendor/bin/hw/vendor\.dolby\.hardware\.dms@2\.0-service                u:object_r:hal_dms_default_exec:s0
+/data/vendor/dolby(/.*)?                                                u:object_r:vendor_dolby_data_file:s0
+
 # Bluetooth
 /vendor/bin/init\.mi\.btmac\.sh                                         u:object_r:vendor_qti_init_shell_exec:s0
 

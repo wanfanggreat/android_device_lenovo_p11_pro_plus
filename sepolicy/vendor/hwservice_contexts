@@ -9,3 +9,6 @@ vendor.goodix.hardware.biometrics.fingerprint::IGoodixFingerprintDaemon         
 # fingerprint works through IGoodixFingerprintDaemon, so this is a separate,
 # non-blocking extension registration.
 vendor.goodix.hardware.biometrics.fingerprint::IGoodixFingerprintDaemonExt              u:object_r:hal_fingerprint_hwservice:s0
+
+# Dolby DMS
+vendor.dolby.hardware.dms::IDms                                                         u:object_r:hal_dms_hwservice:s0
