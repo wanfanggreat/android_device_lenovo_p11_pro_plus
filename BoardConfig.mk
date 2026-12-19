@@ -67,6 +67,18 @@ USE_CUSTOM_AUDIO_POLICY := 1
 # Effect: louder speaker output at low/mid volume indices.  No other
 # stream/device curve changes.
 BOARD_AUDIO_STOCK_VOLUME_CURVE := false
+# BOARD_AUDIO_CIRRUS_DSP_MIXER=true restores stock DSP routing: in
+# mixer_paths.xml paths "speaker" and "speaker-mono", SPK1..4 PCM Source
+# goes from ASP back to DSP (8 lines, nothing else changes), so the
+# CS35L41 DSP1 signal chain (EQ/DRC/PDL/Protect Lite/PICL, per-amp
+# spk-protN tuning) re-enters the playback path.
+# WARNING: enabling this alone is NOT a working DSP restore.  The R3
+# kernel wm_adsp/cs35l41 cannot yet start the HALO DSP reliably
+# (batch49/50 history; decision D-005 keeps ASP), so a DSP mixer with
+# the current kernel is expected to break speaker playback.  Only
+# enable together with a kernel that implements the stock HALO start
+# sequence (kernel/hal workstream).
+BOARD_AUDIO_CIRRUS_DSP_MIXER := false
 
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := kona
