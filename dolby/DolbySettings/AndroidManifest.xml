@@ -9,8 +9,15 @@
     <!-- Settings.Global writes (dlb_dap_state / dlb_dap_profile) are
          enforced as WRITE_SECURE_SETTINGS by SettingsProvider; granted
          via the privapp-permissions allowlist (platform-signed priv-app).
-         WRITE_SETTINGS is intentionally NOT requested. -->
+         WRITE_SETTINGS is intentionally NOT requested: writing System
+         dolby_effect_common is covered by WRITE_SECURE_SETTINGS here
+         (with a Global-only degradation if it is ever denied).
+         REAL_GET_TASKS (signature|privileged) is requested solely so
+         ActivityManager.getRunningAppProcesses is not uid-filtered to
+         this app's own processes; without it a probe for daxService
+         (a different uid, no sharedUserId) would be inconclusive. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <uses-permission android:name="android.permission.REAL_GET_TASKS"/>
 
     <!-- Package-visibility probe for the daxService availability check. -->
     <queries>

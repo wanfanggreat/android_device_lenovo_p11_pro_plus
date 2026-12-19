@@ -4,14 +4,21 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <!--
-     DolbySettings only writes the stock Dolby Settings.Global keys
-     (dlb_dap_state / dlb_dap_profile). SettingsProvider enforces
-     WRITE_SECURE_SETTINGS for Global mutations, so this platform-signed
-     priv-app needs the allowlist entry below. No other privileged
-     permission is requested or granted.
+     DolbySettings writes the stock Dolby Settings keys: Global
+     dlb_dap_state / dlb_dap_profile (authoritative; consumed by
+     daxService) and System dolby_effect_common (compatibility mirror
+     only, no LOS24 consumer). SettingsProvider enforces
+     WRITE_SECURE_SETTINGS for Global mutations and accepts it for
+     System mutations, so this platform-signed priv-app needs that
+     allowlist entry. REAL_GET_TASKS (signature|privileged) is granted
+     solely for the daxService process-alive probe: A17 AMS filters
+     getRunningAppProcesses to the caller's uid without it, and
+     daxService runs under a different uid. No other privileged
+     permission is requested or granted; no task/activity data is read.
 -->
 <permissions>
     <privileged-permissions package="org.lineageos.dolbysettings">
         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
+        <permission name="android.permission.REAL_GET_TASKS"/>
     </privileged-permissions>
 </permissions>

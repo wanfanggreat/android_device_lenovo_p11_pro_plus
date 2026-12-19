@@ -25,16 +25,23 @@
     <string name="state_on">on</string>
     <string name="state_off">off</string>
 
-    <!-- Indirect detection only: package presence + effect registration.
-         Wording must not claim that processing is actually taking effect. -->
+    <!-- Indirect detection only, in separate rows: package, process,
+         effect registration. Wording must not claim that processing is
+         actually taking effect; actual enabled state stays unknown. -->
     <string name="service_status_title">Service detection (indirect)</string>
     <string name="service_package_present">Dolby service package: present</string>
     <string name="service_package_missing">Dolby service package: not found</string>
+    <string name="service_process_alive">Dolby service process: running (single probe)</string>
+    <string name="service_process_not_running">Dolby service process: not running</string>
+    <string name="service_process_unknown">Dolby service process: unknown</string>
     <string name="service_effect_registered">DAP effect registered: yes</string>
     <string name="service_effect_not_registered">DAP effect registered: no</string>
+    <string name="service_effect_unknown">DAP effect registered: unknown</string>
+    <string name="service_enabled_unknown">Actual enabled state: unknown (indirect probe only)</string>
     <string name="service_unavailable">Dolby service unavailable</string>
-    <string name="service_unavailable_summary">The Dolby service (com.dolby.daxservice) is not available on this device, so these controls are disabled.</string>
-    <string name="note_indirect">This page only reads and writes the stock Dolby Settings keys. The Dolby service applies them; detection above is indirect and does not prove that audio is being processed.</string>
+    <string name="service_unavailable_summary">The Dolby service (com.dolby.daxservice) is not currently usable (package missing, process not running, or DAP effect not registered), so these controls are disabled. The requested key values above are still shown verbatim.</string>
+    <string name="note_system_key_degraded">The System compatibility key (dolby_effect_common) could not be written, so this page is operating Global-only. The Global keys are the ones daxService consumes; the System key has no consumer on this system and is written only for stock-UI compatibility.</string>
+    <string name="note_indirect">This page only reads and writes the stock Dolby Settings keys. The Dolby service applies the Global keys; the System key (dolby_effect_common) is a compatibility mirror with no consumer on this system. Detection above is indirect and does not prove that audio is being processed.</string>
 
     <string name="tile_subtitle_on">On</string>
     <string name="tile_subtitle_off">Off</string>
