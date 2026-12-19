@@ -19,6 +19,20 @@ checked-out bases so any hand edit is detectable:
             byte (incl. the initial <ctl> defaults, which stay ASP)
             is preserved.
 
+  * mixer_paths_asp_chfix.xml
+      base: same mixer base as above (R3 ASP variant, hash-checked)
+      edit: SPK2/SPK3 "ASPRX1 Slot Position" 0 -> 1 and
+            "ASPRX2 Slot Position" 1 -> 0 (4 lines, init defaults
+            only).  ASP passthrough feeds every amp from ASPRX1, so
+            the right-hand amps must listen to frame slot 1 (the
+            right channel) on ASPRX1; with the stock 0/1 slots every
+            amp plays the left channel only and right-only content
+            is silent everywhere.  Live-verified on device
+            2026-12-20 (left-only -> SPK1/SPK4, right-only ->
+            SPK2/SPK3).  The DSP variant above is generated from the
+            untouched base and does NOT inherit these slot values
+            (stock DSP channel mapping is unchanged).
+
   * default_volume_tables_stock_speaker.xml
       base: frameworks/av/services/audiopolicy/config/default_volume_tables.xml
             (SHA-256 VOLUME_BASE_SHA256, the file device.mk installs
@@ -114,6 +128,30 @@ def gen_mixer(base: str) -> str:
     return text
 
 
+def gen_mixer_asp_chfix(base: str) -> str:
+    edits = [
+        ('<ctl name= "SPK2 ASPRX1 Slot Position" value="0" />',
+         '<ctl name= "SPK2 ASPRX1 Slot Position" value="1" />'),
+        ('<ctl name= "SPK2 ASPRX2 Slot Position" value="1" />',
+         '<ctl name= "SPK2 ASPRX2 Slot Position" value="0" />'),
+        ('<ctl name= "SPK3 ASPRX1 Slot Position" value="0" />',
+         '<ctl name= "SPK3 ASPRX1 Slot Position" value="1" />'),
+        ('<ctl name= "SPK3 ASPRX2 Slot Position" value="1" />',
+         '<ctl name= "SPK3 ASPRX2 Slot Position" value="0" />'),
+    ]
+    text = base
+    for old, new in edits:
+        n = text.count(old)
+        if n != 1:
+            raise SystemExit(
+                f"error: expected exactly one occurrence of {old!r}, got {n}"
+            )
+        text = text.replace(old, new, 1)
+    if text.count('PCM Source" value="DSP"') != 0:
+        raise SystemExit("error: ASP chfix variant acquired DSP sources")
+    return text
+
+
 def gen_volume(base: str) -> str:
     lines = base.splitlines(keepends=True)
     ref_start = None
@@ -170,7 +208,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--only",
-        choices=["mixer", "volume"],
+        choices=["mixer", "volume", "aspchfix"],
         help="generate/check only one variant",
     )
     ap.add_argument(
@@ -190,6 +228,13 @@ def main() -> int:
             MIXER_BASE_SHA256,
             gen_mixer,
             out_dir / "mixer_paths_dsp.xml",
+        ),
+        (
+            "aspchfix",
+            MIXER_REL,
+            MIXER_BASE_SHA256,
+            gen_mixer_asp_chfix,
+            out_dir / "mixer_paths_asp_chfix.xml",
         ),
         (
             "volume",

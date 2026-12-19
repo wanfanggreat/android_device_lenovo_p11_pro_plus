@@ -176,6 +176,27 @@ the R3 values recorded in the script:
 * mixer base: `vendor/lenovo/p11_pro_plus/proprietary/vendor/etc/mixer_paths.xml`
   (SHA-256 `c68ddda8…`) — exactly the 8 `PCM Source` lines change;
   the initial `<ctl>` defaults stay `ASP`.
+
+Three variants are generated, all from that one hash-checked base:
+
+* `mixer_paths_dsp.xml` — the 8 PCM Source changes above (stock DSP
+  slot mapping untouched).
+* `mixer_paths_asp_chfix.xml` — the ASP channel fix: SPK2/SPK3
+  `ASPRX1 Slot Position` 0->1 and `ASPRX2 Slot Position` 1->0
+  (4 lines).  This file replaces the vendor default
+  `/vendor/etc/mixer_paths.xml` at build time (see
+  `audio-tuning.mk`).  Background: in ASP passthrough every amp is
+  fed from ASPRX1, and with the stock slots all four amps listen
+  to frame slot 0 (left), so right-only content was silent on
+  every speaker.  Live-verified on 2026-12-20 by temporarily
+  swapping the same slots with tinymix (left-only tone then came
+  from SPK1/SPK4 only, right-only from SPK2/SPK3 only).
+  Caveat: the kernel `cs35l41_restore()` path rewrites the RX
+  slot registers unconditionally from `right_channel=false`
+  (all amps RX1=0/RX2=1); after an amp reset the HAL must
+  re-open the mixer (restart audioserver / reboot) for the fixed
+  slots to be reapplied.  The DSP variant does not inherit this
+  fix — it is generated from the untouched base.
 * volume base: `frameworks/av/services/audiopolicy/config/default_volume_tables.xml`
   (SHA-256 `9b865f9f…`) — exactly the 3 speaker-curve points change.
 

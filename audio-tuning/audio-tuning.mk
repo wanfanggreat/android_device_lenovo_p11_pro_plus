@@ -10,8 +10,10 @@
 # Installation model (changed for the DSP test path):
 #   * mixer_paths_dsp.xml is ALWAYS installed to the distinct
 #     destination /vendor/etc/mixer_paths_dsp.xml, next to (never
-#     replacing) the vendor default /vendor/etc/mixer_paths.xml
-#     (PCM Source=ASP).  The audio HAL selects between them at
+#     replacing) the ASP default /vendor/etc/mixer_paths.xml
+#     (PCM Source=ASP; see the ASP channel fix below, which does
+#     replace the vendor-tree default file).  The audio HAL selects
+#     between them at
 #     platform_init from the persist.vendor.audio.path property
 #     ("asp" default / "dsp"); see hal/audio_extn/speaker_rotation.c
 #     in hardware/qcom-caf/sm8250/audio.  Both variants therefore
@@ -62,6 +64,18 @@ BOARD_AUDIO_STOCK_VOLUME_CURVE ?= false
 # Always-installed variants at distinct destinations (no filtering of
 # the vendor default entries, so no duplicate destinations).
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio-tuning/mixer_paths_dsp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_dsp.xml
+
+# ASP channel fix (always, replaces the vendor default mixer): with
+# PCM Source=ASP every amp is fed from ASPRX1, so SPK2/SPK3 must
+# listen to frame slot 1 (right channel) on ASPRX1.  The R3/stock
+# init defaults (RX1=0/RX2=1 on all four amps) make every amp play
+# the left channel only -- right-only content was silent on all
+# speakers (live-verified 2026-12-20 via temporary tinymix slot
+# swap).  mixer_paths_asp_chfix.xml differs from the vendor base by
+# exactly those four slot values; the DSP variant above is generated
+# from the untouched base and keeps the stock slot mapping.
+PRODUCT_COPY_FILES := $(filter-out %etc/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio-tuning/mixer_paths_asp_chfix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio-tuning/default_volume_tables_stock_speaker.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables_stock_speaker.xml
 
 ifeq ($(BOARD_AUDIO_CIRRUS_DSP_MIXER),true)
