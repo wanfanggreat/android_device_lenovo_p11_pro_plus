@@ -14,24 +14,24 @@ hal_attribute_hwservice(hal_dms, hal_dms_hwservice)
 
 # 原厂 hal_dms_client 集：audioserver（effect 库的 HIDL 客户端）、
 # hal_audio_default（effect HAL 宿主）、mediacodec（Codec2）、
-# system_server 与 platform_app/platform_app_36（platform_app_all 的成员
-# 类型；属性本身不可作 hal_client_domain 源，宏须对具体类型展开）。
+# system_server、platform_app/platform_app_36 与 priv_app/priv_app_36
+# （platform_app_all / priv_app_all 的成员类型；属性本身不可作
+# hal_client_domain 源，宏须对具体类型展开。daxService 原签名运行于
+# priv_app_36，平台重签后为 platform_app_36）。
 hal_client_domain(audioserver, hal_dms)
 hal_client_domain(hal_audio_default, hal_dms)
 hal_client_domain(mediacodec, hal_dms)
 hal_client_domain(system_server, hal_dms)
 hal_client_domain(platform_app, hal_dms)
 hal_client_domain(platform_app_36, hal_dms)
+hal_client_domain(priv_app, hal_dms)
+hal_client_domain(priv_app_36, hal_dms)
 binder_call(hal_dms_client, hal_dms_server)
 binder_call(hal_dms_server, hal_dms_client)
 
-# daxService 以原厂 Lenovo 签名、targetSdk 33 安装时运行在 priv_app_36，
-# 平台重签后为 platform_app_36；priv_app_all 覆盖 priv-app 版本化域，
-# 仅补 binder 双向与 hwservice find（onDapParamUpdate 回调需要
-# 服务端到客户端方向）。
-binder_call(priv_app_all, hal_dms_default)
-binder_call(hal_dms_default, priv_app_all)
-allow priv_app_all hal_dms_hwservice:hwservice_manager find;
+# priv_app_all 不再单开属性规则：成员须先经 hal_client_domain 纳入
+# hal_dms_client，否则其 find 违反 hal_attribute_hwservice 的 neverallow；
+# 另一成员 vmlauncher_app（plat_private 类型、与 DMS 无关）不单独授予 DMS 客户端权限。
 
 # /data/vendor/dolby：DMS rc 在 post-fs-data 以 init 身份 mkdir
 # 0770 media media，init 按 file_contexts 标 vendor_dolby_data_file；
