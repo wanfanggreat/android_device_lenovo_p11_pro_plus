@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">Dolby Atmos</string>
+    <string name="tile_label">Dolby Atmos</string>
+
+    <string name="master_switch_title">Dolby Atmos</string>
+    <string name="master_switch_summary_on">Requested state (Settings key): on</string>
+    <string name="master_switch_summary_off">Requested state (Settings key): off</string>
+
+    <string name="mode_category_title">Sound effect mode</string>
+    <string name="mode_dynamic">Dynamic</string>
+    <string name="mode_movie">Movie</string>
+    <string name="mode_music">Music</string>
+    <string name="mode_custom_internal">Custom (internal profile 3)</string>
+
+    <!-- "Requested" is the value stored in the stock Settings keys, which is
+         what this app writes and watches. It is not proof that audio is
+         actually being processed. -->
+    <string name="requested_state_title">Requested state (Settings key)</string>
+    <string name="requested_state_format">Dolby Atmos %1$s, mode: %2$s</string>
+    <string name="state_on">on</string>
+    <string name="state_off">off</string>
+
+    <!-- Indirect detection only: package presence + effect registration.
+         Wording must not claim that processing is actually taking effect. -->
+    <string name="service_status_title">Service detection (indirect)</string>
+    <string name="service_package_present">Dolby service package: present</string>
+    <string name="service_package_missing">Dolby service package: not found</string>
+    <string name="service_effect_registered">DAP effect registered: yes</string>
+    <string name="service_effect_not_registered">DAP effect registered: no</string>
+    <string name="service_unavailable">Dolby service unavailable</string>
+    <string name="service_unavailable_summary">The Dolby service (com.dolby.daxservice) is not available on this device, so these controls are disabled.</string>
+    <string name="note_indirect">This page only reads and writes the stock Dolby Settings keys. The Dolby service applies them; detection above is indirect and does not prove that audio is being processed.</string>
+
+    <string name="tile_subtitle_on">On</string>
+    <string name="tile_subtitle_off">Off</string>
+    <string name="tile_state_unavailable">Unavailable</string>
+</resources>
