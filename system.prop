@@ -108,6 +108,7 @@ rild.libpath=/vendor/lib64/libril-qc-hal-qmi.so
 ro.actionable_compatible_property.enabled=true
 ro.audio.dirac_audio_effects=true
 ro.audio.relative_volume=true
+ro.audio.monitorRotation=true
 ro.bluetooth.emb_wp_mode=true
 ro.bluetooth.library_name=libbluetooth_qti.so
 ro.bluetooth.wipower=true
