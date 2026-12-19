@@ -588,3 +588,9 @@ PRODUCT_BOOT_JARS += \
 
 # Inherit the proprietary files
 $(call inherit-product, vendor/lenovo/p11_pro_plus/p11_pro_plus-vendor.mk)
+
+# Optional stock audio tuning variants (all default off, see BoardConfig.mk
+# AUDIO section and audio-tuning/README.md).  Included after the vendor
+# inherit above so audio-tuning.mk can filter/replace PRODUCT_COPY_FILES
+# entries installed by the vendor makefile.
+include $(LOCAL_PATH)/audio-tuning/audio-tuning.mk

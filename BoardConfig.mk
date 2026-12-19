@@ -57,6 +57,16 @@ AUDIO_FEATURE_ENABLED_SSR := false
 BOARD_SUPPORTS_SOUND_TRIGGER := true
 BOARD_USES_ALSA_AUDIO := true
 USE_CUSTOM_AUDIO_POLICY := 1
+# Optional stock audio tuning variants (default off).  See
+# audio-tuning/README.md.  With both switches false the installed audio
+# configuration is unchanged from R3.
+# BOARD_AUDIO_STOCK_VOLUME_CURVE=true installs a default_volume_tables.xml
+# whose SPEAKER curve (1,-4600 / 20,-3600 / 60,-1800 / 100,0) matches the
+# stock ZUI 15 tuning instead of the R3/LineageOS points
+# (1,-5800 / 20,-4000 / 60,-1700 / 100,0); all other curves stay R3.
+# Effect: louder speaker output at low/mid volume indices.  No other
+# stream/device curve changes.
+BOARD_AUDIO_STOCK_VOLUME_CURVE := false
 
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := kona
