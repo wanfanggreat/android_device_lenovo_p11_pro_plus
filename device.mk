@@ -217,6 +217,17 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.drm@1.4.vendor
 
+# Widevine: stock vendor/lib64/libwvhidl.so references CBS_init from the
+# old BoringSSL libcrypto, which LOS24 libcrypto.so does not export.
+# hardware/lineage/compat libcrypto_shim (libcrypto/cbs.c) provides
+# CBS_init/CBS_data/CBS_len. The module is system_ext_specific +
+# vendor_available, so the plain name installs to system_ext only; the
+# .vendor variant (this repo's convention for vendor-needed libs, e.g.
+# libsqlite.vendor above) installs /vendor/lib64/libcrypto_shim.so where
+# the vendor copy of libwvhidl.so (see extract-files.sh blob_fixup, which
+# adds the DT_NEEDED) can resolve it in the vendor namespace.
+PRODUCT_PACKAGES += libcrypto_shim.vendor
+
 # fastbootd
 PRODUCT_PACKAGES += \
     android.hardware.fastboot@1.1-impl-mock \

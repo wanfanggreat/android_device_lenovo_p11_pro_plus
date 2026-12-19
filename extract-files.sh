@@ -58,6 +58,17 @@ function blob_fixup() {
         vendor/lib64/libvendor.goodix.hardware.biometrics.fingerprint@2.1.so)
             "${PATCHELF}" --replace-needed "libhidlbase.so" "libhidlbase-v32.so" "${2}"
             ;;
+        vendor/lib64/libwvhidl.so)
+            # Stock blob needs CBS_init (old libcrypto); LOS24 does not
+            # export CBS_*. libcrypto_shim (hardware/lineage/compat
+            # libcrypto/cbs.c, installed to /vendor/lib64 via
+            # libcrypto_shim.vendor in device.mk) provides them.
+            # --add-needed is not idempotent (re-running duplicates
+            # DT_NEEDED, verified with patchelf 0.9), so guard it.
+            if ! "${PATCHELF}" --print-needed "${2}" | grep -qx 'libcrypto_shim.so'; then
+                "${PATCHELF}" --add-needed 'libcrypto_shim.so' "${2}"
+            fi
+            ;;
     esac
 }
 
