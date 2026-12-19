@@ -1226,6 +1226,12 @@ vendor/lib64/vendor.dolby.hardware.dms@2.0.so
 vendor/lib/libdapparamstorage.so
 vendor/lib/libdlbpreg.so
 vendor/lib/vendor.dolby.hardware.dms@2.0.so
+# daxService：原厂 APK（targetSdk 33、Lenovo 签名、无 sharedUserId）。
+# 按本仓 extract-utils 既定流程生成 android_app_import
+# （certificate: platform，构建时由平台密钥重签，不加 ;PRESIGNED），
+# privileged + system_ext_specific，权限白名单即下行 permissions xml。
+system_ext/etc/permissions/com.dolby.daxservice.xml
+system_ext/priv-app/daxService/daxService.apk
 
 # Media configs
 odm/etc/media_profiles_V1_0.xml
