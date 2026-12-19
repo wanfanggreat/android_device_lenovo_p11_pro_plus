@@ -14,12 +14,14 @@ hal_attribute_hwservice(hal_dms, hal_dms_hwservice)
 
 # 原厂 hal_dms_client 集：audioserver（effect 库的 HIDL 客户端）、
 # hal_audio_default（effect HAL 宿主）、mediacodec（Codec2）、
-# system_server 与 platform_app_all（框架/平台应用调用方）。
+# system_server 与 platform_app/platform_app_36（platform_app_all 的成员
+# 类型；属性本身不可作 hal_client_domain 源，宏须对具体类型展开）。
 hal_client_domain(audioserver, hal_dms)
 hal_client_domain(hal_audio_default, hal_dms)
 hal_client_domain(mediacodec, hal_dms)
 hal_client_domain(system_server, hal_dms)
-hal_client_domain(platform_app_all, hal_dms)
+hal_client_domain(platform_app, hal_dms)
+hal_client_domain(platform_app_36, hal_dms)
 binder_call(hal_dms_client, hal_dms_server)
 binder_call(hal_dms_server, hal_dms_client)
 
