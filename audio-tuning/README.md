@@ -183,9 +183,15 @@ Three variants are generated, all from that one hash-checked base:
   slot mapping untouched).
 * `mixer_paths_asp_chfix.xml` — the ASP channel fix: SPK2/SPK3
   `ASPRX1 Slot Position` 0->1 and `ASPRX2 Slot Position` 1->0
-  (4 lines).  This file replaces the vendor default
-  `/vendor/etc/mixer_paths.xml` at build time (see
-  `audio-tuning.mk`).  Background: in ASP passthrough every amp is
+  (4 lines).  Applied to the vendor input tree by
+  `generate_variants.py --apply-asp-to-vendor`
+  (hash-asserted, idempotent, keeps a `.xml.orig` backup);
+  a PRODUCT_COPY_FILES filter-out in `audio-tuning.mk` cannot
+  work in the soong product-config pass (vendor entries are
+  merged after device.mk evaluation, with
+  TARGET_COPY_OUT_VENDOR still a placeholder), so the fix is
+  applied to the vendor file itself.  Re-run the apply step
+  after any vendor re-extract.  Background: in ASP passthrough every amp is
   fed from ASPRX1, and with the stock slots all four amps listen
   to frame slot 0 (left), so right-only content was silent on
   every speaker.  Live-verified on 2026-12-20 by temporarily

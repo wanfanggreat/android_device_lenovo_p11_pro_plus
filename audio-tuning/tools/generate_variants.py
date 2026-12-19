@@ -95,6 +95,44 @@ def read_base(path: Path, expected: str) -> str:
     return data.decode("utf-8")
 
 
+def read_mixer_base(path: Path) -> str:
+    """Return the original (pre-ASP-fix) mixer base text.
+
+    The vendor file may already carry the ASP channel fix
+    (--apply-asp-to-vendor).  In that_case reverse the four slot
+    edits and verify the result hashes to MIXER_BASE_SHA256, so
+    the DSP variant is always generated from the untouched base.
+    """
+    data = path.read_bytes()
+    if sha256(data) == MIXER_BASE_SHA256:
+        return data.decode("utf-8")
+    text = data.decode("utf-8")
+    reversals = [
+        ('<ctl name= "SPK2 ASPRX1 Slot Position" value="1" />',
+         '<ctl name= "SPK2 ASPRX1 Slot Position" value="0" />'),
+        ('<ctl name= "SPK2 ASPRX2 Slot Position" value="0" />',
+         '<ctl name= "SPK2 ASPRX2 Slot Position" value="1" />'),
+        ('<ctl name= "SPK3 ASPRX1 Slot Position" value="1" />',
+         '<ctl name= "SPK3 ASPRX1 Slot Position" value="0" />'),
+        ('<ctl name= "SPK3 ASPRX2 Slot Position" value="0" />',
+         '<ctl name= "SPK3 ASPRX2 Slot Position" value="1" />'),
+    ]
+    for new, old in reversals:
+        if text.count(new) != 1:
+            raise SystemExit(
+                f"error: base hash mismatch for {path} and reversed "
+                f"ASP-fix slot line not unique: {new!r}"
+            )
+        text = text.replace(new, old, 1)
+    if sha256(text.encode("utf-8")) != MIXER_BASE_SHA256:
+        raise SystemExit(
+            f"error: base hash mismatch for {path} even after reversing "
+            "the ASP channel fix; refusing to generate"
+        )
+    return text
+
+
+
 def gen_mixer(base: str) -> str:
     out = []
     current_path = None
@@ -212,6 +250,12 @@ def main() -> int:
         help="generate/check only one variant",
     )
     ap.add_argument(
+        "--apply-asp-to-vendor",
+        action="store_true",
+        help="write the ASP channel-fixed mixer over the vendor tree "
+        "file at MIXER_REL (hash-asserted, idempotent)",
+    )
+    ap.add_argument(
         "--check",
         action="store_true",
         help="compare regenerated variants with the committed files",
@@ -245,11 +289,35 @@ def main() -> int:
         ),
     ]
 
+    if args.apply_asp_to_vendor:
+        target = root / MIXER_REL
+        current = target.read_bytes()
+        backup = target.with_suffix(".xml.orig")
+        if backup.exists():
+            expected_fixed = gen_mixer_asp_chfix(
+                backup.read_bytes().decode("utf-8")
+            ).encode("utf-8")
+            if current == expected_fixed:
+                print(f"asp-to-vendor: {target} already fixed, no change")
+                return 0
+        fixed = gen_mixer_asp_chfix(read_base(target, MIXER_BASE_SHA256))
+        fixed_bytes = fixed.encode("utf-8")
+        if not backup.exists():
+            backup.write_bytes(current)
+        target.write_bytes(fixed_bytes)
+        print(f"asp-to-vendor: wrote fixed ASP mixer to {target} "
+              f"sha256={sha256(fixed_bytes)} (backup: {backup})")
+        return 0
+
     rc = 0
     for name, rel, expected, gen, out_path in jobs:
         if args.only and args.only != name:
             continue
-        base = read_base(root / rel, expected)
+        base = (
+            read_mixer_base(root / rel)
+            if rel == MIXER_REL
+            else read_base(root / rel, expected)
+        )
         variant = gen(base)
         print(f"== {name}: base {rel} sha256 ok")
         show_diff(out_path.name, base, variant)
