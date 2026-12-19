@@ -57,6 +57,9 @@ AUDIO_FEATURE_ENABLED_SSR := false
 BOARD_SUPPORTS_SOUND_TRIGGER := true
 BOARD_USES_ALSA_AUDIO := true
 USE_CUSTOM_AUDIO_POLICY := 1
+# Lenovo Cirrus speaker rotation in the audio HAL: qtiaudio soong
+# switch, enables speaker_rotation.c (default off when unset).
+$(call soong_config_set,qtiaudio,feature_lenovo_cirrus_speakers,true)
 # Optional stock audio tuning variants (default off).  See
 # audio-tuning/README.md.  With both switches false the installed audio
 # configuration is unchanged from R3.
