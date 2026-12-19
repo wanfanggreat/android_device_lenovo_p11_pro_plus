@@ -25,11 +25,17 @@
     <string name="service_status_title">服务检测（间接）</string>
     <string name="service_package_present">杜比服务包：存在</string>
     <string name="service_package_missing">杜比服务包：未找到</string>
+    <string name="service_process_alive">杜比服务进程：运行中（单次探针）</string>
+    <string name="service_process_not_running">杜比服务进程：未运行</string>
+    <string name="service_process_unknown">杜比服务进程：未知</string>
     <string name="service_effect_registered">DAP 音效已注册：是</string>
     <string name="service_effect_not_registered">DAP 音效已注册：否</string>
+    <string name="service_effect_unknown">DAP 音效已注册：未知</string>
+    <string name="service_enabled_unknown">实际启用状态：未知（仅间接探针）</string>
     <string name="service_unavailable">杜比服务不可用</string>
-    <string name="service_unavailable_summary">此设备上没有可用的杜比服务（com.dolby.daxservice），以下控制已禁用。</string>
-    <string name="note_indirect">本页面只读写原厂杜比设置键，由杜比服务应用这些键值；上方的检测结果为间接检测，不能证明音频正在被处理。</string>
+    <string name="service_unavailable_summary">杜比服务（com.dolby.daxservice）当前不可用（服务包缺失、进程未运行或 DAP 音效未注册），以下控制已禁用；上方的请求键值仍原文显示。</string>
+    <string name="note_system_key_degraded">System 兼容键（dolby_effect_common）写入失败，本页面已降级为仅写 Global 键。Global 键由 daxService 消费；System 键在本系统上无人消费，仅为兼容原厂界面而写入。</string>
+    <string name="note_indirect">本页面只读写原厂杜比设置键，由杜比服务应用 Global 键值；System 键（dolby_effect_common）为无消费者的兼容镜像。上方的检测结果为间接检测，不能证明音频正在被处理。</string>
 
     <string name="tile_subtitle_on">开</string>
     <string name="tile_subtitle_off">关</string>

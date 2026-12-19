@@ -28,9 +28,10 @@ import android.util.Log;
  * tile needs no manual launch because the long-press mechanism above
  * resolves the activity itself.
  *
- * <p>State shown is always the requested state (key value), with an
- * indirect availability probe for the STATE_UNAVAILABLE case; it never
- * claims that audio is actually being processed.
+ * <p>State shown is the requested state (key value) only when the full
+ * availability snapshot is usable (package installed + process alive +
+ * DAP effect registered); otherwise STATE_UNAVAILABLE, including when a
+ * probe layer is UNKNOWN. It never claims audio is being processed.
  */
 public class DolbyTileService extends TileService {
     private final ContentObserver mSettingsObserver =
@@ -64,10 +65,11 @@ public class DolbyTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
-        boolean packagePresent = DolbyState.isDaxServicePackagePresent(this);
-        Log.i(DolbyState.TAG, "tile click; daxPackagePresent=" + packagePresent);
-        if (!packagePresent) {
-            updateTileFromKeys();
+        DolbyState.Availability availability =
+                DolbyState.probeAvailability(this);
+        Log.i(DolbyState.TAG, "tile click; " + availability.toLogString());
+        if (!availability.isUsable()) {
+            updateTileFromKeys(availability);
             return;
         }
         DolbyState.setRequestedOn(this, !DolbyState.isRequestedOn(this));
@@ -75,6 +77,10 @@ public class DolbyTileService extends TileService {
     }
 
     private void updateTileFromKeys() {
+        updateTileFromKeys(DolbyState.probeAvailability(this));
+    }
+
+    private void updateTileFromKeys(DolbyState.Availability availability) {
         Tile tile = getQsTile();
         if (tile == null) {
             return;
@@ -82,12 +88,12 @@ public class DolbyTileService extends TileService {
         tile.setIcon(Icon.createWithResource(this, R.drawable.ic_dolby_tile));
         tile.setLabel(getString(R.string.tile_label));
 
-        boolean packagePresent = DolbyState.isDaxServicePackagePresent(this);
-        if (!packagePresent) {
+        if (!availability.isUsable()) {
             tile.setState(Tile.STATE_UNAVAILABLE);
             tile.setSubtitle(getString(R.string.tile_state_unavailable));
             tile.setStateDescription(getString(R.string.service_unavailable));
-            Log.i(DolbyState.TAG, "tile state=UNAVAILABLE (daxService package missing)");
+            Log.i(DolbyState.TAG, "tile state=UNAVAILABLE "
+                    + availability.toLogString());
             tile.updateTile();
             return;
         }
@@ -102,7 +108,7 @@ public class DolbyTileService extends TileService {
                 getString(requestedOn ? R.string.state_on : R.string.state_off),
                 getString(modeNameForProfile(profile))));
         Log.i(DolbyState.TAG, "tile state=" + (requestedOn ? "ACTIVE" : "INACTIVE")
-                + " profile=" + profile);
+                + " profile=" + profile + " " + availability.toLogString());
         tile.updateTile();
     }
 

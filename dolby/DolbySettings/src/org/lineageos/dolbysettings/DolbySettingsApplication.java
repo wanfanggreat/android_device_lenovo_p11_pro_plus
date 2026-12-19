@@ -25,8 +25,7 @@ public class DolbySettingsApplication extends Application {
             Log.i(DolbyState.TAG, "process start; requestedOn="
                     + DolbyState.isRequestedOn(this)
                     + " profile=" + DolbyState.getProfile(this)
-                    + " daxPackagePresent="
-                    + DolbyState.isDaxServicePackagePresent(this));
+                    + " " + DolbyState.probeAvailability(this).toLogString());
         } catch (RuntimeException e) {
             Log.w(DolbyState.TAG, "process-start state read failed", e);
         }

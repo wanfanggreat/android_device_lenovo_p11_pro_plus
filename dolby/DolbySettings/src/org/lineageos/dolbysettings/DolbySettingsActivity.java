@@ -27,10 +27,11 @@ import android.widget.TextView;
  * Dolby Atmos settings page (device-specific, standalone priv-app).
  *
  * <p>It only reads/writes the stock keys handled by {@link DolbyState};
- * daxService applies them. Status text distinguishes the requested state
- * (key values, shown verbatim) from indirect service detection (package
- * presence + effect registration) and never claims audio is being
- * processed.
+ * daxService applies them. Status text is shown in separate rows: requested
+ * state (key values, verbatim), service state (package + process probe),
+ * DAP registration state (queryEffects), and the actual enabled state,
+ * which indirect probes cannot confirm and which therefore stays "unknown".
+ * Controls are enabled only when all availability layers are positive.
  */
 public class DolbySettingsActivity extends Activity {
     private Switch mSwitch;
@@ -42,6 +43,7 @@ public class DolbySettingsActivity extends Activity {
     private TextView mTextServiceStatus;
     private TextView mTextNote;
     private boolean mUpdatingUi;
+    private boolean mSystemKeyDegraded;
 
     private final ContentObserver mSettingsObserver =
             new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -104,7 +106,15 @@ public class DolbySettingsActivity extends Activity {
                         } else if (checkedId == R.id.radio_music) {
                             profile = DolbyState.PROFILE_MUSIC;
                         }
-                        DolbyState.setProfile(DolbySettingsActivity.this, profile);
+                        DolbyState.ProfileWriteResult writeResult =
+                                DolbyState.setProfile(
+                                        DolbySettingsActivity.this, profile);
+                        mSystemKeyDegraded = writeResult.isSystemDegraded();
+                        if (mSystemKeyDegraded) {
+                            Log.i(DolbyState.TAG, "profile write degraded to"
+                                    + " Global-only; System compatibility key"
+                                    + " not written");
+                        }
                         // Stock setDolbyMode() also turns DsOn on when a mode
                         // is picked while off; mirror that intent by key.
                         if (!DolbyState.isRequestedOn(DolbySettingsActivity.this)) {
@@ -143,14 +153,12 @@ public class DolbySettingsActivity extends Activity {
     private void refreshUi() {
         boolean requestedOn = DolbyState.isRequestedOn(this);
         int profile = DolbyState.getProfile(this);
-        boolean packagePresent = DolbyState.isDaxServicePackagePresent(this);
-        boolean effectRegistered = packagePresent
-                && DolbyState.isDapEffectRegistered();
+        DolbyState.Availability availability = DolbyState.probeAvailability(this);
         Log.i(DolbyState.TAG, "refresh requestedOn=" + requestedOn
                 + " profile=" + profile
                 + " uiMode=" + DolbyState.getUiMode(this)
-                + " packagePresent=" + packagePresent
-                + " effectRegistered=" + effectRegistered);
+                + " systemKeyDegraded=" + mSystemKeyDegraded
+                + " " + availability.toLogString());
 
         mUpdatingUi = true;
         mSwitch.setChecked(requestedOn);
@@ -174,20 +182,23 @@ public class DolbySettingsActivity extends Activity {
                 getString(requestedOn ? R.string.state_on : R.string.state_off),
                 getString(modeNameRes)));
 
-        String status;
-        if (!packagePresent) {
-            status = getString(R.string.service_unavailable) + "\n"
-                    + getString(R.string.service_package_missing);
-        } else {
-            status = getString(R.string.service_status_title) + "\n"
-                    + getString(R.string.service_package_present) + "\n"
-                    + getString(effectRegistered
-                            ? R.string.service_effect_registered
-                            : R.string.service_effect_not_registered);
-        }
+        // Row 2: service state (installed + process probe).
+        // Row 3: registration state (queryEffects only, creates nothing).
+        // Actual enabled state cannot be confirmed without creating an
+        // AudioEffect ourselves, so it is always shown as unknown.
+        String status = getString(R.string.service_status_title) + "\n"
+                + getString(availability.packagePresent
+                        ? R.string.service_package_present
+                        : R.string.service_package_missing)
+                + "\n"
+                + getString(processTextRes(availability.processState))
+                + "\n"
+                + getString(registrationTextRes(availability.registrationState))
+                + "\n"
+                + getString(R.string.service_enabled_unknown);
         mTextServiceStatus.setText(status);
 
-        boolean controlsEnabled = packagePresent;
+        boolean controlsEnabled = availability.isUsable();
         mSwitch.setEnabled(controlsEnabled);
         mRadioDynamic.setEnabled(controlsEnabled);
         mRadioMovie.setEnabled(controlsEnabled);
@@ -195,10 +206,37 @@ public class DolbySettingsActivity extends Activity {
         float alpha = controlsEnabled ? 1.0f : 0.38f;
         mSwitch.setAlpha(alpha);
         mRadioMode.setAlpha(alpha);
-        mTextServiceStatus.setAlpha(alpha);
-        mTextNote.setText(getString(packagePresent
-                ? R.string.note_indirect
-                : R.string.service_unavailable_summary));
+        int noteRes;
+        if (mSystemKeyDegraded) {
+            noteRes = R.string.note_system_key_degraded;
+        } else if (controlsEnabled) {
+            noteRes = R.string.note_indirect;
+        } else {
+            noteRes = R.string.service_unavailable_summary;
+        }
+        mTextNote.setText(getString(noteRes));
         mUpdatingUi = false;
+    }
+
+    private int processTextRes(DolbyState.ProcessState processState) {
+        switch (processState) {
+            case ALIVE:
+                return R.string.service_process_alive;
+            case NOT_RUNNING:
+                return R.string.service_process_not_running;
+            default:
+                return R.string.service_process_unknown;
+        }
+    }
+
+    private int registrationTextRes(DolbyState.RegistrationState registrationState) {
+        switch (registrationState) {
+            case REGISTERED:
+                return R.string.service_effect_registered;
+            case NOT_REGISTERED:
+                return R.string.service_effect_not_registered;
+            default:
+                return R.string.service_effect_unknown;
+        }
     }
 }
