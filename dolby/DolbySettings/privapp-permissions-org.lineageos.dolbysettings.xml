@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+     DolbySettings only writes the stock Dolby Settings.Global keys
+     (dlb_dap_state / dlb_dap_profile). SettingsProvider enforces
+     WRITE_SECURE_SETTINGS for Global mutations, so this platform-signed
+     priv-app needs the allowlist entry below. No other privileged
+     permission is requested or granted.
+-->
+<permissions>
+    <privileged-permissions package="org.lineageos.dolbysettings">
+        <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
+    </privileged-permissions>
+</permissions>

@@ -315,6 +315,14 @@ PRODUCT_PACKAGES += \
     libjsoncpp.vendor \
     vendor.dolby.media.c2-service
 
+# DolbySettings：设备专属杜比控制页 + QS 磁贴（源码模块见
+# dolby/DolbySettings，平台签名 priv-app）。仅读写原厂设置键
+# （dlb_dap_state/dlb_dap_profile），由 daxService 应用，不自创
+# AudioEffect；privapp 白名单见模块内 privapp-permissions-*.xml，
+# 经其 Android.bp 的 required 引入。
+PRODUCT_PACKAGES += \
+    DolbySettings
+
 PRODUCT_COPY_FILES += \
     frameworks/av/media/libstagefright/data/media_codecs_google_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_audio.xml \
     frameworks/av/media/libstagefright/data/media_codecs_google_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2.xml \

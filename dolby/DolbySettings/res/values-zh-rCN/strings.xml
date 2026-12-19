@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">杜比全景声</string>
+    <string name="tile_label">杜比全景声</string>
+
+    <string name="master_switch_title">杜比全景声</string>
+    <string name="master_switch_summary_on">请求状态（设置键值）：开</string>
+    <string name="master_switch_summary_off">请求状态（设置键值）：关</string>
+
+    <string name="mode_category_title">音效模式</string>
+    <string name="mode_dynamic">动态</string>
+    <string name="mode_movie">电影</string>
+    <string name="mode_music">音乐</string>
+    <string name="mode_custom_internal">自定义（内部配置 3）</string>
+
+    <string name="requested_state_title">请求状态（设置键值）</string>
+    <string name="requested_state_format">杜比全景声%1$s，模式：%2$s</string>
+    <string name="state_on">开</string>
+    <string name="state_off">关</string>
+
+    <string name="service_status_title">服务检测（间接）</string>
+    <string name="service_package_present">杜比服务包：存在</string>
+    <string name="service_package_missing">杜比服务包：未找到</string>
+    <string name="service_effect_registered">DAP 音效已注册：是</string>
+    <string name="service_effect_not_registered">DAP 音效已注册：否</string>
+    <string name="service_unavailable">杜比服务不可用</string>
+    <string name="service_unavailable_summary">此设备上没有可用的杜比服务（com.dolby.daxservice），以下控制已禁用。</string>
+    <string name="note_indirect">本页面只读写原厂杜比设置键，由杜比服务应用这些键值；上方的检测结果为间接检测，不能证明音频正在被处理。</string>
+
+    <string name="tile_subtitle_on">开</string>
+    <string name="tile_subtitle_off">关</string>
+    <string name="tile_state_unavailable">不可用</string>
+</resources>

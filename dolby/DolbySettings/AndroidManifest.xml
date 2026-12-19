@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.dolbysettings">
+
+    <!-- Settings.Global writes (dlb_dap_state / dlb_dap_profile) are
+         enforced as WRITE_SECURE_SETTINGS by SettingsProvider; granted
+         via the privapp-permissions allowlist (platform-signed priv-app).
+         WRITE_SETTINGS is intentionally NOT requested. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+
+    <!-- Package-visibility probe for the daxService availability check. -->
+    <queries>
+        <package android:name="com.dolby.daxservice"/>
+    </queries>
+
+    <application
+        android:name=".DolbySettingsApplication"
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_dolby_tile"
+        android:supportsRtl="true">
+
+        <!--
+          Settings entry points, all landing on the same Activity:
+          * MAIN/DEFAULT: explicit launch (adb / QS long-press targets).
+          * com.android.settings.action.EXTRA_SETTINGS + meta-data:
+            SettingsLib TileUtils discovery for system apps; puts this
+            app on the Settings dashboard under the sound category
+            (com.android.settings.category.ia.sound). It does NOT embed
+            a row inside the Sound & vibration preference page itself;
+            that page is a hardcoded fragment in the Settings app and
+            would require a Settings-app change (out of scope here).
+          * QS_TILE_PREFERENCES: Quick Settings long-press target,
+            resolved by SystemUI CustomTile.getLongClickIntent().
+        -->
+        <activity
+            android:name=".DolbySettingsActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.DeviceDefault.Settings">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="com.android.settings.action.EXTRA_SETTINGS"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.sound"/>
+            <meta-data
+                android:name="com.android.settings.title"
+                android:value="@string/app_name"/>
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/ic_dolby_tile"/>
+            <meta-data
+                android:name="com.android.settings.new_task"
+                android:value="true"/>
+        </activity>
+
+        <service
+            android:name=".DolbyTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_dolby_tile"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

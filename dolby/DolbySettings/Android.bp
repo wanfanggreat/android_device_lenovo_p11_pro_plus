@@ -1,0 +1,29 @@
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+
+prebuilt_etc {
+    name: "privapp-permissions-org.lineageos.dolbysettings",
+    system_ext_specific: true,
+    sub_dir: "permissions",
+    src: "privapp-permissions-org.lineageos.dolbysettings.xml",
+    filename_from_src: true,
+}
+
+android_app {
+    name: "DolbySettings",
+    system_ext_specific: true,
+    privileged: true,
+    certificate: "platform",
+    platform_apis: true,
+    srcs: [
+        "src/**/*.java",
+    ],
+    resource_dirs: [
+        "res",
+    ],
+    manifest: "AndroidManifest.xml",
+    required: [
+        "privapp-permissions-org.lineageos.dolbysettings",
+    ],
+}
