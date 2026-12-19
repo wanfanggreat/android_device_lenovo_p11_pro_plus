@@ -12,3 +12,8 @@ set_prop(hal_audio_default, vendor_audio_prop)
 
 allow hal_audio_default audio_socket:sock_file rw_file_perms;
 allow hal_audio_default system_suspend_hwservice:hwservice_manager find;
+
+# Dolby DAP effect in this process (libswdap via EffectHAL) reads
+# vendor.dolby.* debug gates (mi.metadata.log, dap.param.tee) on every
+# process() buffer; read-only, unset defaults to 0.
+get_prop(hal_audio_default, vendor_dolby_prop)
