@@ -60,13 +60,19 @@ USE_CUSTOM_AUDIO_POLICY := 1
 # Optional stock audio tuning variants (default off).  See
 # audio-tuning/README.md.  With both switches false the installed audio
 # configuration is unchanged from R3.
+# NOTE: do not define the BOARD_AUDIO_* switches here.  Product
+# makefiles (device.mk -> audio-tuning/audio-tuning.mk) are evaluated
+# before BoardConfig.mk, so a value set here would arrive after
+# audio-tuning.mk's ifeq checks and never take effect.  The ?= false
+# defaults live in audio-tuning/audio-tuning.mk; enable a switch from
+# the command line instead, e.g. `m BOARD_AUDIO_CIRRUS_DSP_MIXER=true`
+# or `BOARD_AUDIO_STOCK_VOLUME_CURVE=true m ...`.
 # BOARD_AUDIO_STOCK_VOLUME_CURVE=true installs a default_volume_tables.xml
 # whose SPEAKER curve (1,-4600 / 20,-3600 / 60,-1800 / 100,0) matches the
 # stock ZUI 15 tuning instead of the R3/LineageOS points
 # (1,-5800 / 20,-4000 / 60,-1700 / 100,0); all other curves stay R3.
 # Effect: louder speaker output at low/mid volume indices.  No other
 # stream/device curve changes.
-BOARD_AUDIO_STOCK_VOLUME_CURVE := false
 # BOARD_AUDIO_CIRRUS_DSP_MIXER=true restores stock DSP routing: in
 # mixer_paths.xml paths "speaker" and "speaker-mono", SPK1..4 PCM Source
 # goes from ASP back to DSP (8 lines, nothing else changes), so the
@@ -78,7 +84,6 @@ BOARD_AUDIO_STOCK_VOLUME_CURVE := false
 # the current kernel is expected to break speaker playback.  Only
 # enable together with a kernel that implements the stock HALO start
 # sequence (kernel/hal workstream).
-BOARD_AUDIO_CIRRUS_DSP_MIXER := false
 
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := kona

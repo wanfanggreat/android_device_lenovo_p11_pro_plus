@@ -4,14 +4,20 @@ Two independent, default-off build switches select stock-ZUI tuning
 pieces that R3 (LineageOS) does not ship.  With both switches off the
 installed configuration is byte-identical to R3.
 
-| Switch (BoardConfig.mk) | Default | Acts on | Effect when `true` |
+| Switch | Default (`?=` in `audio-tuning.mk`) | Acts on | Effect when `true` |
 |---|---|---|---|
 | `BOARD_AUDIO_STOCK_VOLUME_CURVE` | `false` | `/vendor/etc/default_volume_tables.xml` | Only `DEFAULT_DEVICE_CATEGORY_SPEAKER_VOLUME_CURVE` points become the stock values `1,-4600 / 20,-3600 / 60,-1800 / 100,0` (R3: `1,-5800 / 20,-4000 / 60,-1700 / 100,0`). Media/assistant/headset/earpiece curves keep R3 values. Louder speaker at low/mid indices. |
 | `BOARD_AUDIO_CIRRUS_DSP_MIXER` | `false` | `/vendor/etc/mixer_paths.xml` | In paths `speaker` and `speaker-mono` only, `SPK1..4 PCM Source` `ASP` → `DSP` (8 lines). Re-enters the CS35L41 DSP1 chain (EQ/DRC/PDL/Protect Lite/PICL). **Not usable alone:** the R3 kernel cannot start the HALO DSP reliably yet (batch49/50, D-005); enable only with a kernel that implements the stock HALO start sequence. |
 
-Enable by setting the switch to `true` in `BoardConfig.mk` (AUDIO
-section) and rebuilding, or with a same-name make command-line
-variable.  The two switches are independent.
+Enable a switch from the command line, without editing any file:
+`m BOARD_AUDIO_CIRRUS_DSP_MIXER=true`,
+`m BOARD_AUDIO_STOCK_VOLUME_CURVE=true`, or the environment form
+`BOARD_AUDIO_CIRRUS_DSP_MIXER=true m ...` (both forms reach the build
+the same way).  Do **not** set the switches in `BoardConfig.mk`: the
+build evaluates product makefiles before `BoardConfig.mk`, so a value
+defined there arrives after `audio-tuning.mk` has already tested the
+switches and has no effect.  That is why the `?=` defaults live in
+`audio-tuning.mk`.  The two switches are independent.
 
 ## Mechanism (why PRODUCT_COPY_FILES filtering, not a vendor patch)
 

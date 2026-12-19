@@ -4,8 +4,17 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Optional stock audio tuning variants.  All switches default to false
-# (see the AUDIO section of BoardConfig.mk); with every switch off the
-# installation is byte-identical to R3.
+# here (see below); with every switch off the installation is
+# byte-identical to R3.
+#
+# The ?= defaults live in this file, not in BoardConfig.mk: product
+# makefiles are evaluated before BoardConfig.mk (build/make/core/
+# envsetup.mk includes product_config.mk before board_config.mk), so a
+# value defined only in BoardConfig.mk would arrive after the ifeq
+# checks below and never take effect.  ?= still honours a value passed
+# in from the command line / environment (m VAR=true reaches kati as
+# an environment variable), so either switch can be enabled externally
+# without editing any file.
 #
 # This file is included from device.mk AFTER
 # $(call inherit-product, vendor/lenovo/p11_pro_plus/p11_pro_plus-vendor.mk),
@@ -16,6 +25,9 @@
 # installed instead: no duplicate destination, and the non-git vendor
 # tree under vendor/lenovo/p11_pro_plus is never modified.  See
 # audio-tuning/README.md for the mechanism rationale and regeneration.
+
+BOARD_AUDIO_CIRRUS_DSP_MIXER ?= false
+BOARD_AUDIO_STOCK_VOLUME_CURVE ?= false
 
 # BOARD_AUDIO_CIRRUS_DSP_MIXER=true: /vendor/etc/mixer_paths.xml with
 # SPK1..4 PCM Source restored from ASP to DSP in paths "speaker" and
