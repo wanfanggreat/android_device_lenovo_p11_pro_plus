@@ -17,8 +17,8 @@
      permission is requested or granted; no task/activity data is read.
 -->
 <permissions>
-    <privileged-permissions package="org.lineageos.dolbysettings">
+    <privapp-permissions package="org.lineageos.dolbysettings">
         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
         <permission name="android.permission.REAL_GET_TASKS"/>
-    </privileged-permissions>
+    </privapp-permissions>
 </permissions>
