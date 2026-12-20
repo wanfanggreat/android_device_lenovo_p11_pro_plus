@@ -69,13 +69,14 @@ function blob_fixup() {
                 "${PATCHELF}" --add-needed 'libcrypto_shim.so' "${2}"
             fi
             ;;
-        vendor/lib/hw/audio.primary.lenovo-stock.so)
-            # R4.7: stock ZUI15 HAL renamed from audio.primary.kona.so;
-            # fix DT_SONAME so the linker cannot return the already-loaded
-            # CAF copy (P2 B2). Idempotent --set-soname.
-            # patchelf 0.15.2 on nixos: nix-shell -p patchelf --run
-            #   "patchelf --set-soname audio.primary.lenovo-stock.so <dst>"
-            "${PATCHELF}" --set-soname "audio.primary.lenovo-stock.so" "${2}"
+        vendor/lib/hw/audio.primary.p11_pro_plus.so)
+            # R4.8: stock ZUI15 HAL installed directly under its final
+            # name (elish FIX_SONAME pattern); fix DT_SONAME to match
+            # so the linker cannot return a stale copy under the
+            # pristine soname (P2 B2). Idempotent --set-soname.
+            # patchelf on nixos: nix-shell -p patchelf --run
+            #   "patchelf --set-soname audio.primary.p11_pro_plus.so <dst>"
+            "${PATCHELF}" --set-soname "audio.primary.p11_pro_plus.so" "${2}"
             ;;
     esac
 }

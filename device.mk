@@ -54,10 +54,19 @@ PRODUCT_PACKAGES += \
     android.hardware.bluetooth.audio-impl \
     android.hardware.soundtrigger@2.3-impl
 
+# R4.8 (single-HAL, elish pattern): the stock ZUI15 32-bit Audio HAL
+# blob is installed directly as
+# /vendor/lib/hw/audio.primary.p11_pro_plus.so via the proprietary
+# copy-files mechanism (proprietary-files.txt + blob_fixup in
+# extract-files.sh, DT_SONAME fixed to match the file name) and is
+# selected by libhardware via ro.hardware.audio.primary=p11_pro_plus
+# in vendor.prop.  No soong module may provide that file name, so
+# neither the CAF primary HAL module nor the R4.7 selector module
+# (HAL repo exp/) is packaged any more.  cs35l41-exp
+# stays: it is the HAL-independent experiment pusher at
+# /vendor/bin/cs35l41-exp (rc + sepolicy below).
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
-    audio.primary.kona \
-    audio.primary.p11_pro_plus \
     cs35l41-exp \
     audio.r_submix.default \
     audio.usbv2.default \

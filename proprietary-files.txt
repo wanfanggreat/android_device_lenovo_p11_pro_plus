@@ -2434,17 +2434,24 @@ vendor/lib/vendor.lenovo.hardware.misc@1.0.so
 vendor/lib/vendor.lenovo.hardware.performance@1.0.so
 vendor/lib/vendor.lenovo.hardware.touchscreen@1.0.so
 
-# R4.7 stock Audio HAL reuse (device integration; patchelf step in
+# R4.8 stock Audio HAL, final form (elish pattern; patchelf step in
 # extract-files.sh blob_fixup):
-# - audio.primary.lenovo-stock.so: stock ZUI15 32-bit HAL
-#   (src vendor/lib/hw/audio.primary.kona.so, DT_SONAME
-#   audio.primary.kona.so) installed renamed; blob_fixup runs
-#     patchelf --set-soname audio.primary.lenovo-stock.so <dst>
-#   (patchelf 0.15.2, `nix-shell -p patchelf`). Pristine SHA-256
-#   88018e4a772e764b9824a2e4bbc721b842b3f69347e752d2e2c624e7e978ed4d,
-#   post-patch 9e6bb562d81665273462508a993b030019bbac2b066ddcb5eb009b5881f959e6.
-#   Loaded only via the HAL-repo shim (persist.vendor.audio.hal=stock);
-#   CAF audio.primary.kona.so stays installed as the default.
+# - audio.primary.p11_pro_plus.so: stock ZUI15 32-bit HAL
+#   (src vendor/lib/hw/audio.primary.kona.so, pristine DT_SONAME
+#   audio.primary.kona.so) installed directly under its final name;
+#   blob_fixup runs
+#     patchelf --set-soname audio.primary.p11_pro_plus.so <dst>
+#   (patchelf, `nix-shell -p patchelf`). Pristine SHA-256
+#   88018e4a772e764b9824a2e4bbc721b842b3f69347e752d2e2c624e7e978ed4d.
+#   Fresh-extract (pristine -> final name) post-patch SHA-256
+#   0abec2bccc8b3bc0c85c95a0c7365cdf5c5ed73dae919e43409eb4a8c71e710c;
+#   the R4.8 staging blob re-patched from the R4.7 intermediate copy
+#   is 9a31c89818f3bae79e9f953b92df87e60422aa01f53b3c67e8712b7aeb42ecc0
+#   (~/work/r4.8/vendor-staging; same ELF32/SONAME/17 DT_NEEDED,
+#   verified unchanged). Selected directly by libhardware via
+#   ro.hardware.audio.primary=p11_pro_plus (vendor.prop): R4.8 is a
+#   single-HAL build -- no runtime HAL selector prop and no CAF
+#   fallback HAL is packaged (see device.mk).
 # - libcirrusspkrprot.so (32-bit): stock plugin dlopened by the 32-bit
 #   HAL at /vendor/lib/libcirrusspkrprot.so (P2 B1; SHA-256
 #   00539ede9420197e168a5afea1e7153a76e80330564acf8e2758c288861421ba).
@@ -2453,15 +2460,15 @@ vendor/lib/vendor.lenovo.hardware.touchscreen@1.0.so
 #   referenced but missing in R4.6 (super_6 extraction audit). Stock
 #   mixer_paths.xml is deliberately NOT listed: it is the DSP variant
 #   (byte-identical to mixer_paths_dsp.xml); the ASP mixer stays.
-vendor/lib/hw/audio.primary.kona.so:vendor/lib/hw/audio.primary.lenovo-stock.so
+vendor/lib/hw/audio.primary.kona.so:vendor/lib/hw/audio.primary.p11_pro_plus.so
 vendor/lib/libcirrusspkrprot.so
 vendor/etc/mixer_paths_cdp.xml
 vendor/etc/mixer_paths_qrd.xml
 vendor/etc/sound_trigger_platform_info.xml
 
 # Audio (vendor configs, factory)
-# mixer_paths.xml / audio_platform_info*.xml 是 kona HAL 的“决定性”配置：
-#   audio.primary.kona.so 启动时依次找
+# mixer_paths.xml / audio_platform_info*.xml 是原厂 HAL 的“决定性”配置：
+#   audio.primary.p11_pro_plus.so 启动时依次找
 #     /vendor/etc/audio_platform_info_<snd_card>_<form_factor>.xml
 #     /vendor/etc/audio_platform_info_<snd_card>.xml
 #     /vendor/etc/audio_platform_info.xml
