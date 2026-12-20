@@ -65,10 +65,10 @@ PRODUCT_PACKAGES += \
 # (HAL repo exp/) is packaged any more.  cs35l41-exp
 # stays: it is the HAL-independent experiment pusher at
 # /vendor/bin/cs35l41-exp (rc + sepolicy below).
-PRODUCT_PACKAGES += \
-    audio.bluetooth.default \
 # libtinycompress: stock HAL DT_NEEDED 32-bit; was transitive via CAF HAL
 # until R4.8 dropped audio.primary.kona (missing -> dlopen fails, no audio).
+PRODUCT_PACKAGES += \
+    audio.bluetooth.default \
     libtinycompress \
     cs35l41-exp \
     audio.r_submix.default \
