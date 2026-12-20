@@ -78,7 +78,6 @@ PRODUCT_PACKAGES += \
 # libdlbdsservice.so 依赖 libsqlite.so，缺库时该 HAL 5 秒崩溃循环；
 # 同库也被 location 侧的 libizat_core/liblbs_core/xtra-daemon/xtwifi-client 使用。
 PRODUCT_PACKAGES += \
-    liba2dpoffload \
     libaudiopreprocessing \
     libbatterylistener \
     libbundlewrapper \

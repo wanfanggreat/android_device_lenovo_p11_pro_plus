@@ -2456,6 +2456,13 @@ vendor/lib/vendor.lenovo.hardware.touchscreen@1.0.so
 #   HAL at /vendor/lib/libcirrusspkrprot.so (P2 B1; SHA-256
 #   00539ede9420197e168a5afea1e7153a76e80330564acf8e2758c288861421ba).
 #   The 64-bit copy listed above is the stock blob already installed.
+# - liba2dpoffload.so (32-bit): stock blob paired by the stock primary HAL
+#   (dlopen /vendor/lib/liba2dpoffload.so). The soong source-built copy
+#   (CAF a2dp.c) paired with the stock HAL fails its adev-mixer lookup
+#   ("a2dp encoder CONFIG data mixer control not identifed") because the
+#   callback/adev layout differs between independently built halves
+#   (R4.8 first-test evidence; elish/umi/cmi ship the stock blob too).
+#   Removed `liba2dpoffload` from PRODUCT_PACKAGES in device.mk.
 # - mixer_paths_cdp/qrd + sound_trigger_platform_info: stock configs
 #   referenced but missing in R4.6 (super_6 extraction audit). Stock
 #   mixer_paths.xml is deliberately NOT listed (R4.8 final, single
@@ -2464,6 +2471,7 @@ vendor/lib/vendor.lenovo.hardware.touchscreen@1.0.so
 #   TB_AUDIO_MIXER_VARIANT; the vendor tree must not install it too.
 vendor/lib/hw/audio.primary.kona.so:vendor/lib/hw/audio.primary.p11_pro_plus.so
 vendor/lib/libcirrusspkrprot.so
+vendor/lib/liba2dpoffload.so
 vendor/etc/mixer_paths_cdp.xml
 vendor/etc/mixer_paths_qrd.xml
 vendor/etc/sound_trigger_platform_info.xml
