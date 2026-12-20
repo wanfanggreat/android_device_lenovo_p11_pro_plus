@@ -1,0 +1,12 @@
+# R4.7: CS35L41 exp pusher. Binary is built in the HAL repo (P3) and
+# installed to /vendor/bin/cs35l41-exp; this rc and the sepolicy domain
+# (sepolicy/vendor/cs35l41_exp.te) are the device-tree side.
+service vendor.cs35l41-exp /vendor/bin/cs35l41-exp
+    class hal
+    oneshot
+    disabled
+    user root
+    group root
+
+on boot
+    start vendor.cs35l41-exp

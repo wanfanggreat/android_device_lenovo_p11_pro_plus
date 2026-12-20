@@ -1,0 +1,22 @@
+# R4.7 CS35L41 exp pusher (/vendor/bin/cs35l41-exp, HAL repo P3):
+# oneshot init service (vendor.cs35l41-exp.rc) pushing CS35L41 exp
+# data at boot. Minimal domain: mirrors hal_audio_default's audio
+# prop read; ALSA control access for the push. Dedicated exec type
+# + init_daemon_domain (exec transition from init), following the
+# batterysecret/remosaic_daemon precedent in this directory.
+type vendor_cs35l41_exp, domain;
+type vendor_cs35l41_exp_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(vendor_cs35l41_exp)
+
+# persist.vendor.audio.* / vendor.audio.* / ro.vendor.audio.* are
+# vendor_audio_prop (qcom legacy property_contexts);
+# persist.vendor.dsp.* is mapped to the same type in
+# property_contexts in this directory.
+get_prop(vendor_cs35l41_exp, vendor_audio_prop)
+
+# ALSA controls: /dev/snd/* is labeled audio_device (plat
+# file_contexts); sound_device is the device-tree type.
+allow vendor_cs35l41_exp audio_device:chr_file rw_file_perms;
+allow vendor_cs35l41_exp audio_device:dir r_dir_perms;
+allow vendor_cs35l41_exp sound_device:chr_file rw_file_perms;

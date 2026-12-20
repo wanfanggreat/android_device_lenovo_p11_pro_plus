@@ -526,6 +526,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/vendor.sensors.qti.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.sensors.qti.rc \
     $(LOCAL_PATH)/rootdir/etc/vendor.sensors.sscrpcd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.sensors.sscrpcd.rc
 
+# R4.7 CS35L41 exp pusher rc (binary from HAL repo P3 at
+# /vendor/bin/cs35l41-exp; sepolicy vendor_cs35l41_exp)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/vendor.cs35l41-exp.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.cs35l41-exp.rc
+
 # Service Tracker
 PRODUCT_PACKAGES += \
     vendor.qti.hardware.servicetracker@1.2.vendor
