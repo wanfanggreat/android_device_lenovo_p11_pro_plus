@@ -57,6 +57,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
     audio.primary.kona \
+    audio.primary.p11_pro_plus \
+    cs35l41-exp \
     audio.r_submix.default \
     audio.usbv2.default \
 
