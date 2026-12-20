@@ -629,3 +629,34 @@ $(call inherit-product, vendor/lenovo/p11_pro_plus/p11_pro_plus-vendor.mk)
 # after the vendor inherit above so audio-tuning.mk can filter/replace
 # PRODUCT_COPY_FILES entries installed by the vendor makefile.
 include $(LOCAL_PATH)/audio-tuning/audio-tuning.mk
+
+# R4.8: the stock ZUI15 HAL loads only /vendor/etc/mixer_paths.xml (no
+# persist.vendor.audio.path runtime selection; that was CAF-only).
+# Select the installed variant at BUILD time instead:
+#   TB_AUDIO_MIXER_VARIANT=asp  (default) mixer_paths_asp_chfix.xml
+#     (PCM Source=ASP, SPK2/SPK3 slots swapped 1/0; byte-identical to
+#      the current vendor-tree file, SHA-256 051eeaba...)
+#   TB_AUDIO_MIXER_VARIANT=dsp            mixer_paths_dsp.xml
+#     (genuine stock file, SHA-256 cf14cf4c...; PCM Source=DSP in
+#      speaker/speaker-mono, stock slot values)
+# Enable from the command line, e.g. `TB_AUDIO_MIXER_VARIANT=dsp m bacon`
+# (product makefiles run before BoardConfig.mk, so the ?= default must
+# live here, same convention as BOARD_AUDIO_* in audio-tuning.mk).
+TB_AUDIO_MIXER_VARIANT ?= asp
+ifeq ($(TB_AUDIO_MIXER_VARIANT),dsp)
+TB_AUDIO_MIXER_FILE := $(LOCAL_PATH)/audio-tuning/mixer_paths_dsp.xml
+else ifeq ($(TB_AUDIO_MIXER_VARIANT),asp)
+TB_AUDIO_MIXER_FILE := $(LOCAL_PATH)/audio-tuning/mixer_paths_asp_chfix.xml
+else
+$(error TB_AUDIO_MIXER_VARIANT must be 'asp' or 'dsp', got '$(TB_AUDIO_MIXER_VARIANT)')
+endif
+# Remove the vendor-tree default entry (all three destination spellings:
+# placeholder in the soong product-config pass, literal in the kati
+# pass) before installing the selected variant at the same destination.
+# NOTE: dcb278f verified via dumpvar that a filter-out alone did not
+# remove the vendor entry in the soong pass (vendor copy won); verify
+# with dumpvar after applying (see REPORT.md fallback if it survives).
+PRODUCT_COPY_FILES := $(filter-out %etc/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES := $(filter-out %etc/mixer_paths.xml:vendor/etc/mixer_paths.xml,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES := $(filter-out %etc/mixer_paths.xml:||VENDOR-PATH-PH||/etc/mixer_paths.xml,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES += $(TB_AUDIO_MIXER_FILE):$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml
