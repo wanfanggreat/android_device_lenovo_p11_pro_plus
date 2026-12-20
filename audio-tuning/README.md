@@ -1,41 +1,41 @@
 # Optional stock audio tuning variants
 
-Stock-ZUI tuning pieces kept in this repo, installed next to the R3
-defaults so one OTA can test the stock DSP path without a rebuild.
-`vendor/lenovo/p11_pro_plus` is a non-git unpacked tree and is never
-modified at build time.
+Stock-ZUI tuning pieces kept in this repo.  The mixer install has a
+single source (R4.8 final): `device.mk` installs one chosen variant
+to `/vendor/etc/mixer_paths.xml` at build time; testing the other
+variant requires a rebuild.  `vendor/lenovo/p11_pro_plus` is a
+non-git unpacked tree and is never modified at build time.
 
 | File (this repo) | Installed destination | Selected by |
 |---|---|---|
-| `mixer_paths_dsp.xml` | `/vendor/etc/mixer_paths_dsp.xml` (always) | HAL at `platform_init` from `persist.vendor.audio.path` (see below) |
+| `mixer_paths_asp_chfix.xml` | `/vendor/etc/mixer_paths.xml` | `TB_AUDIO_MIXER_VARIANT=asp` (default, in `device.mk`) |
+| `mixer_paths_dsp.xml` | `/vendor/etc/mixer_paths.xml` (never a separate `/vendor/etc/mixer_paths_dsp.xml`) | `TB_AUDIO_MIXER_VARIANT=dsp` (in `device.mk`) |
 | `default_volume_tables_stock_speaker.xml` | `/vendor/etc/default_volume_tables_stock_speaker.xml` (always, unused at runtime) and, with `BOARD_AUDIO_STOCK_VOLUME_CURVE=true`, also as the default `/vendor/etc/default_volume_tables.xml` | Build switch only |
 
-The vendor default `/vendor/etc/mixer_paths.xml` (`SPK1..4 PCM
-Source=ASP` in `speaker`/`speaker-mono`) and the frameworks/av
-default `/vendor/etc/default_volume_tables.xml` are never filtered
-out for the mixer variant; only the volume-curve build switch
-replaces its default entry (see Mechanism).
+`proprietary-files.txt` no longer lists `vendor/etc/mixer_paths.xml`,
+so the regenerated vendor makefile installs no mixer entry and no
+`PRODUCT_COPY_FILES` filtering is needed for the mixer.  Only the
+volume-curve build switch replaces its default entry (see
+Mechanism).
 
-## DSP test path: runtime selection (no rebuild)
+## DSP test path: build-time selection (TB_AUDIO_MIXER_VARIANT)
 
-Both mixer variants ship in every image.  The audio HAL
-(`hardware/qcom-caf/sm8250/audio`, `hal/msm8974/platform.c`
-`platform_init`) reads the persist property once at HAL start:
+Only one mixer variant is installed per build.  The stock ZUI15 HAL
+loads only `/vendor/etc/mixer_paths.xml` and has no runtime property
+consumer for mixer selection:
 
-| `persist.vendor.audio.path` | Mixer loaded | Speaker chain |
-|---|---|---|
-| unset, `asp`, or anything else (default) | existing stock chain ending in `/vendor/etc/mixer_paths.xml` | ASP passthrough (R3 behaviour, unchanged) |
-| `dsp` | `/vendor/etc/mixer_paths_dsp.xml` (resolved via the vendor config path; falls back to the ASP chain with a warning if missing) | CS35L41 DSP1 protection firmware (stock EQ/DRC/PDL/Protect Lite/PICL) |
+| `TB_AUDIO_MIXER_VARIANT` | Installed source | `/vendor/etc/mixer_paths.xml` | Speaker chain |
+|---|---|---|---|
+| `asp` (default) | `audio-tuning/mixer_paths_asp_chfix.xml` | `SPK1..4 PCM Source=ASP` in `speaker`/`speaker-mono`, with the SPK2/SPK3 slot fix | ASP passthrough (R3 behaviour, plus channel fix) |
+| `dsp` | `audio-tuning/mixer_paths_dsp.xml` | genuine stock file, `PCM Source=DSP` in `speaker`/`speaker-mono`, stock slot values | CS35L41 DSP1 protection firmware (stock EQ/DRC/PDL/Protect Lite/PICL) |
 
-The property is consulted only during HAL initialisation, so a
-change takes effect after a **reboot** (or audioserver restart);
-there is no init-time file deployment because `/vendor` is read-only
-— selection happens HAL-side, which is also where the safety gate
-lives.
+Switching variants requires a rebuild and reflash, e.g.
+`TB_AUDIO_MIXER_VARIANT=dsp m bacon`; there is no runtime switching
+and no separate `/vendor/etc/mixer_paths_dsp.xml` file.
 
-### Safety gate (DSP mode only)
+### Safety gate (DSP-variant builds only)
 
-With `dsp` selected, `start_output_stream` refuses speaker /
+In a DSP-variant build, `start_output_stream` refuses speaker /
 SPEAKER_SAFE streams (`-EAGAIN`, before routing; the speaker stays
 silent and AudioFlinger retries on the next write) until **all** of
 the following hold on all four amplifiers (HAL
@@ -52,38 +52,21 @@ the following hold on all four amplifiers (HAL
 The refusal is logged once (ALOGE, rate-limited) and kicks the
 calibration worker; there is no bypass and no forced-DSP entry
 point.  Uncalibrated/invalid data or a protection fault therefore
-keeps the speaker silent in DSP mode.  ASP mode is unaffected.
+keeps the speaker silent in a DSP-variant build.  The ASP-variant
+build is unaffected.
 Note the first-playback race this creates: if playback starts
 before the DSP finishes booting/calibrating, that stream start is
 refused and retried by the framework; playback proceeds once the
 gate passes.  CH_BAL rotation writes keep their matching name
 spellings and existing gates.
 
-### Operating the test path
+### Building the DSP test path
 
-`persist.*` properties require root to set.  From a rooted adb
-shell (test flashing is the integrator's responsibility; this repo
-change is HAL + config only):
-
-```sh
-# enter DSP test mode (takes effect after reboot)
-adb root
-adb shell setprop persist.vendor.audio.path dsp
-adb reboot
-
-# verify: logcat should show
-#   platform_init: persist.vendor.audio.path=dsp, loading DSP mixer file: .../mixer_paths_dsp.xml
-adb logcat -s msm8974_platform audio_hw_primary audio_hw_speaker_rotation
-
-# restore ASP (default) — survives reboot because the prop is persist
-adb root
-adb shell setprop persist.vendor.audio.path asp
-adb reboot
-```
-
-Deleting the prop (`adb shell setprop persist.vendor.audio.path ""`
-may not clear a persist entry on all builds) or setting any value
-other than exactly `dsp` also selects ASP.
+Build with `TB_AUDIO_MIXER_VARIANT=dsp` (see `device.mk`) and flash
+that build; the ASP default is `TB_AUDIO_MIXER_VARIANT=asp`.  Any
+other value is a build error.  There is no on-device switching:
+`/vendor` is read-only and the stock HAL reads only
+`/vendor/etc/mixer_paths.xml`.
 
 ## Stock speaker volume curve
 
@@ -93,19 +76,16 @@ points become the stock values `1,-4600 / 20,-3600 / 60,-1800 /
 100,0` (R3: `1,-5800 / 20,-4000 / 60,-1700 / 100,0`).
 Media/assistant/headset/earpiece curves keep R3 values.
 
-Runtime selection by `persist.vendor.audio.path` is **not**
-implemented: audioserver loads `default_volume_tables.xml` through
-the single fixed `<xi:include>` path in
-`audio_policy_configuration.xml` — there is no alternate search
-path or property hook, and `/vendor` is read-only.  Deploying the
-stock file at runtime would need either a frameworks/av change
-(prop-aware include path) or an init bind-mount plus SELinux rules
-with an audioserver-start race; both are out of scope here.  The
-stock file is nevertheless always installed to
+Selection is build-time only: audioserver loads
+`default_volume_tables.xml` through the single fixed `<xi:include>`
+path in `audio_policy_configuration.xml` — there is no alternate
+search path or property hook, and `/vendor` is read-only.  The stock
+file is nevertheless always installed to
 `/vendor/etc/default_volume_tables_stock_speaker.xml` so the exact
 bytes are on-device for a future mechanism.  The stock curve was
 tuned against the stock DSP chain: pair the build switch with the
-DSP test path, not with ASP.  Enable from the command line without
+DSP test path (`TB_AUDIO_MIXER_VARIANT=dsp`), not with ASP.  Enable
+from the command line without
 editing any file: `m BOARD_AUDIO_STOCK_VOLUME_CURVE=true` (the
 environment form works too).  Do **not** set the switch in
 `BoardConfig.mk`: product makefiles are evaluated before
@@ -116,13 +96,13 @@ why the `?=` defaults live in `audio-tuning.mk`.
 ## Deprecated: BOARD_AUDIO_CIRRUS_DSP_MIXER
 
 Formerly replaced the default `mixer_paths.xml` with the DSP
-variant at build time (8 `PCM Source` lines).  Superseded by the
-runtime property above; the variable stays defined (enabling it
-prints a warning and changes nothing) so existing command lines
-keep working.  The old warning still applies: the R3 kernel cannot
-start the CS35L41 HALO DSP reliably, so the DSP path is only
-meaningful together with a kernel implementing the stock HALO
-start sequence.
+variant at build time (8 `PCM Source` lines).  Superseded by
+`TB_AUDIO_MIXER_VARIANT` in `device.mk` (build-time only); the
+variable stays defined (enabling it prints a warning and changes
+nothing) so existing command lines keep working.  The old warning
+still applies: the R3 kernel cannot start the CS35L41 HALO DSP
+reliably, so the DSP path is only meaningful together with a kernel
+implementing the stock HALO start sequence.
 
 ## Cirrus stream-type (fast-switch) note
 
@@ -138,17 +118,19 @@ enabling downloads delta coefficients into the running protection
 DSP — a tuning change that must not be guessed.  See
 `hal/audio_extn/speaker_rotation.c` (`cirrus_stream_type_apply`).
 
-## Mechanism (why distinct destinations + PRODUCT_COPY_FILES)
+## Mechanism (single mixer source + PRODUCT_COPY_FILES)
 
 `device.mk` includes `audio-tuning/audio-tuning.mk` **after**
-`$(call inherit-product, vendor/lenovo/p11_pro_plus/p11_pro_plus-vendor.mk)`.
-At that point `PRODUCT_COPY_FILES` already holds the vendor
-`mixer_paths.xml` entry and the `default_volume_tables.xml` entry
-installed by `device.mk` itself from `frameworks/av/...`.  The
-always-installed variants use distinct destinations, so no entry
-is filtered and no duplicate destination can occur; only the
-volume-curve switch filters its default entry out and installs
-the variant instead.  No pre-build script touches the vendor tree
+`$(call inherit-product, vendor/lenovo/p11_pro_plus/p11_pro_plus-vendor.mk)`,
+then installs the selected mixer variant itself.  Because
+`proprietary-files.txt` no longer lists `vendor/etc/mixer_paths.xml`,
+the regenerated vendor makefile contains no mixer entry, so no
+filtering is needed and no duplicate destination can occur: the
+device.mk `TB_AUDIO_MIXER_VARIANT` install is the only entry
+resolving to `/vendor/etc/mixer_paths.xml`, and nothing installs
+`/vendor/etc/mixer_paths_dsp.xml`.  Only the volume-curve switch
+filters its default entry out and installs the variant instead.
+No pre-build script touches the vendor tree
 (build-script hooks do not exist in the current build entry, and
 the effective configuration must stay in git).  Note:
 `default_volume_tables.xml` is installed as a vendor copy file,
@@ -174,7 +156,9 @@ the R3 values recorded in the script:
 ```
 
 * mixer base: `vendor/lenovo/p11_pro_plus/proprietary/vendor/etc/mixer_paths.xml`
-  (SHA-256 `c68ddda8…`) — exactly the 8 `PCM Source` lines change;
+  (SHA-256 `c68ddda8…`) — historical R3 base, no longer extracted or
+  installed from the vendor tree (the variants below are what
+  `device.mk` installs).  Exactly the 8 `PCM Source` lines change;
   the initial `<ctl>` defaults stay `ASP`.
 
 Three variants are generated, all from that one hash-checked base:
@@ -183,15 +167,11 @@ Three variants are generated, all from that one hash-checked base:
   slot mapping untouched).
 * `mixer_paths_asp_chfix.xml` — the ASP channel fix: SPK2/SPK3
   `ASPRX1 Slot Position` 0->1 and `ASPRX2 Slot Position` 1->0
-  (4 lines).  Applied to the vendor input tree by
-  `generate_variants.py --apply-asp-to-vendor`
-  (hash-asserted, idempotent, keeps a `.xml.orig` backup);
-  a PRODUCT_COPY_FILES filter-out in `audio-tuning.mk` cannot
-  work in the soong product-config pass (vendor entries are
-  merged after device.mk evaluation, with
-  TARGET_COPY_OUT_VENDOR still a placeholder), so the fix is
-  applied to the vendor file itself.  Re-run the apply step
-  after any vendor re-extract.  Background: in ASP passthrough every amp is
+  (4 lines).  Installed directly from this repo by `device.mk`
+  (`TB_AUDIO_MIXER_VARIANT=asp`) as `/vendor/etc/mixer_paths.xml`;
+  the vendor input tree is no longer patched in place (the
+  generator's `--apply-asp-to-vendor` mode is not used for the
+  build).  Background: in ASP passthrough every amp is
   fed from ASPRX1, and with the stock slots all four amps listen
   to frame slot 0 (left), so right-only content was silent on
   every speaker.  Live-verified on 2026-12-20 by temporarily

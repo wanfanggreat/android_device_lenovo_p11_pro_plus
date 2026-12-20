@@ -2458,8 +2458,10 @@ vendor/lib/vendor.lenovo.hardware.touchscreen@1.0.so
 #   The 64-bit copy listed above is the stock blob already installed.
 # - mixer_paths_cdp/qrd + sound_trigger_platform_info: stock configs
 #   referenced but missing in R4.6 (super_6 extraction audit). Stock
-#   mixer_paths.xml is deliberately NOT listed: it is the DSP variant
-#   (byte-identical to mixer_paths_dsp.xml); the ASP mixer stays.
+#   mixer_paths.xml is deliberately NOT listed (R4.8 final, single
+#   install source): device.mk installs the selected variant from
+#   audio-tuning/ to /vendor/etc/mixer_paths.xml per
+#   TB_AUDIO_MIXER_VARIANT; the vendor tree must not install it too.
 vendor/lib/hw/audio.primary.kona.so:vendor/lib/hw/audio.primary.p11_pro_plus.so
 vendor/lib/libcirrusspkrprot.so
 vendor/etc/mixer_paths_cdp.xml
@@ -2467,13 +2469,16 @@ vendor/etc/mixer_paths_qrd.xml
 vendor/etc/sound_trigger_platform_info.xml
 
 # Audio (vendor configs, factory)
-# mixer_paths.xml / audio_platform_info*.xml 是原厂 HAL 的“决定性”配置：
+# audio_platform_info*.xml 是原厂 HAL 的“决定性”配置：
 #   audio.primary.p11_pro_plus.so 启动时依次找
 #     /vendor/etc/audio_platform_info_<snd_card>_<form_factor>.xml
 #     /vendor/etc/audio_platform_info_<snd_card>.xml
 #     /vendor/etc/audio_platform_info.xml
-#   以及 /vendor/etc/mixer_paths.xml；全缺则 HAL 拿不到 mixer 控件、开机无声卡。
-# 原厂 vendor 分区存在、本设备树此前未打包，故缺失。
+#   全缺则 HAL 拿不到声卡配置、开机无声卡。
+# mixer_paths.xml 不在此列（R4.8 单一来源）：由设备树按
+#   TB_AUDIO_MIXER_VARIANT 从 audio-tuning/ 安装到
+#   /vendor/etc/mixer_paths.xml（见 device.mk），vendor 树不得再安装。
+# 原厂 vendor 分区存在、本设备树此前未打包，故 audio_platform_info 缺失。
 vendor/etc/audio_platform_info.xml
 vendor/etc/audio_platform_info_intcodec.xml
 vendor/etc/audio_platform_info_qrd.xml
@@ -2481,7 +2486,6 @@ vendor/etc/a2dp_audio_policy_configuration.xml
 vendor/etc/audio_effects.conf
 vendor/etc/bluetooth_qti_audio_policy_configuration.xml
 vendor/etc/bluetooth_qti_hearing_aid_audio_policy_configuration.xml
-vendor/etc/mixer_paths.xml
 vendor/etc/sound_trigger_mixer_paths.xml
 vendor/etc/sound_trigger_mixer_paths_cdp.xml
 vendor/etc/sound_trigger_mixer_paths_qrd.xml

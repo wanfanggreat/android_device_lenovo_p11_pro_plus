@@ -76,12 +76,14 @@ $(call soong_config_set,qtiaudio,feature_lenovo_cirrus_speakers,true)
 # (1,-5800 / 20,-4000 / 60,-1700 / 100,0); all other curves stay R3.
 # Effect: louder speaker output at low/mid volume indices.  No other
 # stream/device curve changes.
-# BOARD_AUDIO_CIRRUS_DSP_MIXER=true restores stock DSP routing: in
+# BOARD_AUDIO_CIRRUS_DSP_MIXER is deprecated/no-op (see
+# audio-tuning/audio-tuning.mk).  Stock DSP routing is selected at
+# build time only via TB_AUDIO_MIXER_VARIANT=dsp in device.mk: in
 # mixer_paths.xml paths "speaker" and "speaker-mono", SPK1..4 PCM Source
 # goes from ASP back to DSP (8 lines, nothing else changes), so the
 # CS35L41 DSP1 signal chain (EQ/DRC/PDL/Protect Lite/PICL, per-amp
 # spk-protN tuning) re-enters the playback path.
-# WARNING: enabling this alone is NOT a working DSP restore.  The R3
+# WARNING: a DSP mixer alone is NOT a working DSP restore.  The R3
 # kernel wm_adsp/cs35l41 cannot yet start the HALO DSP reliably
 # (batch49/50 history; decision D-005 keeps ASP), so a DSP mixer with
 # the current kernel is expected to break speaker playback.  Only
