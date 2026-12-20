@@ -20,61 +20,80 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
- * R4.7 P3 HAL-independent CS35L41 experiment pusher (cs35l41-exp).
+ * R4.7 P3 HAL-independent CS35L41 experiment pusher (cs35l41-exp),
+ * R4.8 hardened against accidental DSP-gate opening.
  *
  * On the stock-HAL path there is no speaker_rotation.c to push the
  * kernel DSP-debug switches at platform_init, so this standalone
- * binary does it from properties instead.  It is started once at boot
- * by init (service vendor.cs35l41-exp, P1 device-tree rc; see
- * REPORT.md) and can be re-run by hand for verify/release.
+ * binary was the boot-time pusher; since R4.8 the no-arg boot run
+ * no longer applies experiment properties at all (see boot below).
+ * It is started once at boot by init (service vendor.cs35l41-exp,
+ * device-tree rc) and can be re-run by hand for push/verify.
  *
- * Modes (argv[1], default "push"):
- *   push    Compute the effective experiment vector (defaults ->
+ * Modes (argv[1]; no argument = boot):
+ *   boot    (default, no-arg; what the init service runs at boot)
+ *           Fixed behaviour only: write "DSP Debug Mute Gate" = 1
+ *           (closed) on SPK1..SPK4 with readback verify and log.
+ *           No persist.vendor.dsp.* experiment property is read or
+ *           applied in this mode, so legacy values left by earlier
+ *           experiment rounds cannot override the R4.8 baselines
+ *           (Dc Fix, Virt2 Read, State Poll, PLL variant) at boot.
+ *           The bounded wait for codec registration is kept.
+ *   push    Manual experiment push, for explicit operator runs
+ *           only (never invoked at boot any more).  Computes the
+ *           effective experiment vector (defaults ->
  *           persist.vendor.dsp.exp_group -> individual
  *           persist.vendor.dsp.* overrides; a PRESENT individual
  *           prop always wins over the group column, even when its
  *           value equals the default -- exactly the
- *           speaker_rotation.c semantics), write every DSP-debug
- *           kcontrol on SPK1..SPK4 via tinyalsa with readback, print
- *           requested vs readback per amp/switch.  Exit 0 only when
- *           every write read back correctly and no raw property value
- *           was invalid (mirrors speaker_rotation_apply_dsp_debug_props
- *           returning -EIO on invalid raws).
+ *           speaker_rotation.c semantics) and writes the experiment
+ *           kcontrols on SPK1..SPK4 via tinyalsa with readback.
+ *           Two switches are deliberately NOT part of the vector:
+ *           "DSP Debug Pll Force" is never written from properties
+ *           (the PLL baseline is the kernel build config
+ *           CONFIG_SND_SOC_CS35L41_PLL_FORCE_DEFAULT; the read-only
+ *           "DSP Debug Pll Force Build" kcontrol reports it), and
+ *           "DSP Debug Mute Gate" is always (re)written to 1 as the
+ *           final step.  Push can therefore never open the gate.
+ *           Exit 0 only when every write read back correctly and
+ *           no raw property value was invalid.
  *   verify  Read-only.  Per amp: all DSP-debug switches, CSPL_STATE
- *           coeff value (decoded), "SPKn DSP Booted", plus the
- *           expected vector from the same compute_effective() used
- *           by push and a mismatch count against it.  Never writes,
- *           exit code unchanged.
- *   release Verify first (all amps: CSPL_STATE == RUNNING, no ERROR,
- *           Mute Gate currently closed (1)); only then write
- *           "DSP Debug Mute Gate" = 0 on all amps with readback.
- *           Any failed check refuses (exit 1, no writes).  This
- *           round's test protocol never calls release; it exists as
- *           the phase-2 gate opener only.
+ *           coeff value (decoded), "SPKn DSP Booted", the DSP
+ *           Debug Mute Gate state and the read-only DSP Debug
+ *           Pll Force Build value, plus the expected vector from
+ *           the same compute_effective() used by push and a
+ *           mismatch count against it.  Never writes.
+ *   release DISABLED in this build.  Performs the same read-only
+ *           status checks/output as verify, then exits nonzero
+ *           with a "release disabled" message.  It never writes
+ *           the Mute Gate (under any arguments); the kernel also
+ *           rejects gate-open writes, so no userspace path can
+ *           open the gate.
  *
- * The defaults/group table below is a deliberate MIRROR of
- * hal/audio_extn/speaker_rotation.c (dsp_debug_defaults /
- * dsp_debug_group_vector).  There is no shared header because the
- * stock path cannot link speaker_rotation.c; keep the two tables in
- * sync manually (R4.7 columns dc_fix/pll_force added in both).
- * virt2_read and mute_gate have no group column (individual props
- * only, defaults 0/1) in both copies.  CROSS-REF: speaker_rotation.c
- * comments (struct dsp_debug_effective / dsp_debug_group_vector /
+ * The defaults/group table below mirrors the experiment-vector
+ * part of hal/audio_extn/speaker_rotation.c (dsp_debug_defaults /
+ * dsp_debug_group_vector), minus the two switches removed above
+ * (Pll Force and Mute Gate are no longer property-driven in this
+ * tool; speaker_rotation.c is not linked on the stock path, so
+ * the divergence is intentional -- do not re-add property reads
+ * for them here).  virt2_read has no group column (individual
+ * prop only, default 0).  CROSS-REF: speaker_rotation.c comments
+ * (struct dsp_debug_effective / dsp_debug_group_vector /
  * speaker_rotation_apply_dsp_debug_props) point back here; any
- * change to defaults, group columns, prop names (incl. the
- * w1_prewrite/w1 and delta/delta_init aliases) or the
- * defaults < group < present-single precedence MUST be applied in
- * both files.
+ * change to the remaining defaults, group columns, prop names
+ * (incl. the w1_prewrite/w1 and delta/delta_init aliases) or the
+ * defaults < group < present-single precedence must stay
+ * consistent with the manual-push semantics above.
  *
- * Boot-push readiness (R4.7 fix round): the init service starts
- * this binary with no arguments ("push") from `on boot`, which can
- * fire before the CS35L41 codec has registered its ALSA controls
- * (and a mixer handle opened that early never learns new controls).
- * Push mode therefore waits (bounded) for the debug card to expose
- * all switches on a FRESH mixer handle before computing the
- * effective vector, so boot push applies exactly what a later
- * manual push applies.  verify/release keep the immediate
- * single-open behaviour.
+ * Boot readiness (R4.7 fix round, kept): the init service starts
+ * this binary with no arguments from `on boot`, which can fire
+ * before the CS35L41 codec has registered its ALSA controls
+ * (and a mixer handle opened that early never learns new
+ * controls).  Boot and push modes therefore wait (bounded,
+ * <= 30 s) for the debug card on a FRESH mixer handle before
+ * writing; boot waits for the Mute Gate controls, push waits
+ * for all experiment switches.  verify/release keep the
+ * immediate single-open behaviour.
  *
  * Kernel CSPL_STATE values (coeff control, kernel cs35l41.h
  * enum cs35l41_cspl_st): RUNNING=0, ERROR=1, MUTED=2, REINITING=3,
@@ -112,8 +131,13 @@ const char* const kSpkCtlInfixes[] = {
     "DSP1P Protection cd",
 };
 
-/* Effective experiment vector.  Field order mirrors
- * speaker_rotation.c struct dsp_debug_effective. */
+/* Effective experiment vector.  Field order mirrors the
+ * experiment-vector part of speaker_rotation.c struct
+ * dsp_debug_effective, minus the two switches that are no longer
+ * property-driven since R4.8: "DSP Debug Pll Force" (baseline is
+ * the kernel build config, reported read-only by the Build
+ * kcontrol; this tool never writes it) and "DSP Debug Mute
+ * Gate" (hard-wired closed by boot/push final step; see header). */
 struct Effective {
     int w1;
     int calib;      /* HAL-only (no kcontrol) */
@@ -124,24 +148,22 @@ struct Effective {
     int ack;        /* Resume Ack Ms, 5 or 20 */
     int fs_gate;
     int dc_fix;     /* R4.7: "DSP Debug Dc Fix" */
-    int pll_force;  /* R4.7: "DSP Debug Pll Force" */
     int virt2_read; /* R4.7: "DSP Debug Virt2 Read" (diag only) */
-    int mute_gate;  /* R4.7: "DSP Debug Mute Gate" (1 = closed) */
 };
 
 /* Mirror of speaker_rotation.c dsp_debug_defaults (R4.5 defaults
- * extended with R4.7 kernel defaults dc=0, pll=1, virt2=0, mgate=1,
- * which equal the kernel control defaults). */
-const Effective kDefaults = {1, 0, 0, 0, 0, 1, 5, 1, 0, 1, 0, 1};
+ * extended with the R4.7 kernel default dc=0, virt2=0, which equal
+ * the kernel control defaults).  The Pll Force / Mute Gate entries
+ * of the original table are gone (see struct comment). */
+const Effective kDefaults = {1, 0, 0, 0, 0, 1, 5, 1, 0, 0};
 
 /* Mirror of speaker_rotation.c dsp_debug_group_vector().  R4.6
- * columns are unchanged; R4.7 adds dc_fix/pll_force per group:
- *   G0 dc=0 pll=1   G1 dc=0 pll=1   G2 dc=1 pll=1
- *   G3 dc=0 pll=0   G4 dc=1 pll=0   G5 dc=1 pll=0
- * G6 (R4.6 only) keeps the kernel defaults dc=0 pll=1.
+ * columns are unchanged; R4.7 adds dc_fix per group:
+ *   G0 dc=0   G1 dc=0   G2 dc=1   G3 dc=0   G4 dc=1   G5 dc=1
+ * G6 (R4.6 only) keeps the kernel default dc=0.
  * Every group sets poll=1, ack=20; rate stays 1.
  * Full table (defaults w1=1 calib=0 delta=0 none=0 poll=0 rate=1
- * ack=5 fs_gate=1 dc=0 pll=1 virt2=0 mgate=1):
+ * ack=5 fs_gate=1 dc=0 virt2=0):
  *   G0: poll=1 ack=20
  *   G1: w1=0 poll=1 ack=20
  *   G2: calib=1 poll=1 ack=20
@@ -149,7 +171,8 @@ const Effective kDefaults = {1, 0, 0, 0, 0, 1, 5, 1, 0, 1, 0, 1};
  *   G4: calib=1 delta=1 poll=1 ack=20 fs_gate=0
  *   G5: w1=0 calib=1 delta=1 poll=1 ack=20 fs_gate=0
  *   G6: w1=0 calib=1 delta=1 none=1 poll=1 ack=20 fs_gate=0
- * (dc/pll per the line above; virt2_read/mute_gate: no column.)
+ * (dc per the line above; virt2_read: no column.  Pll Force and
+ * Mute Gate have no column -- neither is property-driven here.)
  * The R4.6-era ack=20 / w1=0 / poll=1 / fs_gate=0 columns are kept
  * for group-only runs, but a PRESENT individual single always wins
  * over them (see compute_effective), so the fixed test matrix --
@@ -158,28 +181,28 @@ Effective group_vector(const char* group) {
     Effective eff = kDefaults;
     if (strcmp(group, "G0") == 0) {
         eff.poll = 1; eff.ack = 20;
-        eff.dc_fix = 0; eff.pll_force = 1;
+        eff.dc_fix = 0;
     } else if (strcmp(group, "G1") == 0) {
         eff.w1 = 0; eff.poll = 1; eff.ack = 20;
-        eff.dc_fix = 0; eff.pll_force = 1;
+        eff.dc_fix = 0;
     } else if (strcmp(group, "G2") == 0) {
         eff.calib = 1; eff.poll = 1; eff.ack = 20;
-        eff.dc_fix = 1; eff.pll_force = 1;
+        eff.dc_fix = 1;
     } else if (strcmp(group, "G3") == 0) {
         eff.delta = 1; eff.poll = 1; eff.ack = 20; eff.fs_gate = 0;
-        eff.dc_fix = 0; eff.pll_force = 0;
+        eff.dc_fix = 0;
     } else if (strcmp(group, "G4") == 0) {
         eff.calib = 1; eff.delta = 1; eff.poll = 1; eff.ack = 20;
         eff.fs_gate = 0;
-        eff.dc_fix = 1; eff.pll_force = 0;
+        eff.dc_fix = 1;
     } else if (strcmp(group, "G5") == 0) {
         eff.w1 = 0; eff.calib = 1; eff.delta = 1; eff.poll = 1;
         eff.ack = 20; eff.fs_gate = 0;
-        eff.dc_fix = 1; eff.pll_force = 0;
+        eff.dc_fix = 1;
     } else if (strcmp(group, "G6") == 0) {
         eff.w1 = 0; eff.calib = 1; eff.delta = 1; eff.none = 1;
         eff.poll = 1; eff.ack = 20; eff.fs_gate = 0;
-        eff.dc_fix = 0; eff.pll_force = 1; /* defaults; no R4.7 column */
+        eff.dc_fix = 0; /* default; no R4.7 column for G6 */
     }
     return eff;
 }
@@ -347,9 +370,15 @@ struct SwitchEntry {
     int Effective::*field; /* nullptr for ack (handled like others) */
 };
 
-/* Kernel-switch push list.  Order mirrors speaker_rotation.c
- * dsp_debug_apply_round() with the R4.7 switches appended; the
- * Resume Ack Ms entry uses the same write+readback path. */
+/* Kernel-switch push list (manual push only).  Order mirrors
+ * speaker_rotation.c dsp_debug_apply_round() with the R4.7
+ * experiment switches appended; the Resume Ack Ms entry uses
+ * the same write+readback path.  "DSP Debug Pll Force" and
+ * "DSP Debug Mute Gate" are intentionally absent since R4.8:
+ * neither is ever written from the experiment vector (PLL
+ * baseline is the kernel build config; the Mute Gate is
+ * hard-wired to 1 by the boot/push-final step -- see
+ * write_gate_closed_all()). */
 const SwitchEntry kSwitches[] = {
     {"DSP Debug W1 Prewrite", &Effective::w1},
     {"DSP Debug None Handshake", &Effective::none},
@@ -357,9 +386,7 @@ const SwitchEntry kSwitches[] = {
     {"DSP Debug Fs Running Gate", &Effective::fs_gate},
     {"DSP Debug Rate Prewrite", &Effective::rate},
     {"DSP Debug Dc Fix", &Effective::dc_fix},
-    {"DSP Debug Pll Force", &Effective::pll_force},
     {"DSP Debug Virt2 Read", &Effective::virt2_read},
-    {"DSP Debug Mute Gate", &Effective::mute_gate},
     {"DSP Debug Resume Ack Ms", &Effective::ack},
 };
 
@@ -382,31 +409,51 @@ bool debug_switches_present(struct mixer* mixer) {
     return true;
 }
 
-/* Push-mode card acquisition with bounded wait: poll
+/* True when every amp exposes the Mute Gate control on this
+ * mixer handle (boot-mode readiness: the gate-close write is
+ * the only write boot performs, so only this control gates it). */
+bool gate_controls_present(struct mixer* mixer) {
+    if (mixer == nullptr)
+        return false;
+    for (int spk = 1; spk <= kNumSpk; spk++) {
+        int v = -1;
+        if (spk_int_read(mixer, spk, "DSP Debug Mute Gate", &v) != 0)
+            return false;
+    }
+    return true;
+}
+
+/* Boot/push card acquisition with bounded wait: poll
  * open_debug_card() on a FRESH mixer handle every 250 ms for up to
- * 30 s until the debug card exposes all switches.  A mixer opened
- * before the codec registers controls never learns them, and the
- * init service starts this binary from `on boot`, which can race
- * codec registration; a single immediate open (the pre-fix
- * behaviour) could therefore push a defaults-only vector (or fail
- * every write ENOENT) and never retry, unlike a manual push run
- * seconds later.  On timeout the last open_debug_card() result is
- * returned unchanged so the push fails loudly through the normal
+ * 30 s until the debug card is ready.  A mixer opened before the
+ * codec registers controls never learns them, and the init
+ * service starts this binary (no-arg boot) from `on boot`, which
+ * can race codec registration; a single immediate open (the
+ * pre-fix behaviour) could therefore fail every write ENOENT
+ * and never retry, unlike a manual run seconds later.  Readiness
+ * is mode-specific: boot (gate_only) requires only the Mute
+ * Gate controls, push requires all experiment switches.  On
+ * timeout the last open_debug_card() result is returned
+ * unchanged so the mode fails loudly through the normal
  * readback/exit path instead of hanging boot. */
-struct mixer* open_debug_card_wait(int* card_out) {
+struct mixer* open_debug_card_wait(int* card_out, bool gate_only) {
     constexpr int kWaitMs = 30000;
     constexpr int kPollMs = 250;
+    const char* tag = gate_only ? "boot" : "push";
     struct mixer* mixer = nullptr;
     int card = -1;
     for (int waited = 0; waited <= kWaitMs; waited += kPollMs) {
         mixer = open_debug_card(&card);
-        if (mixer != nullptr && debug_switches_present(mixer)) {
+        bool ready = mixer != nullptr &&
+                     (gate_only ? gate_controls_present(mixer)
+                                : debug_switches_present(mixer));
+        if (ready) {
             if (waited > 0) {
-                printf("cs35l41-exp push: debug card %d ready after "
+                printf("cs35l41-exp %s: debug card %d ready after "
                        "%d ms wait\n",
-                       card, waited);
+                       tag, card, waited);
                 fflush(stdout);
-                ALOGI("push: debug card ready after %d ms wait",
+                ALOGI("%s: debug card ready after %d ms wait", tag,
                       waited);
             }
             *card_out = card;
@@ -416,22 +463,23 @@ struct mixer* open_debug_card_wait(int* card_out) {
             mixer_close(mixer);
         mixer = nullptr;
         if (waited == 0) {
-            printf("cs35l41-exp push: debug switches not ready yet; "
+            printf("cs35l41-exp %s: debug controls not ready yet; "
                    "waiting up to %d ms for codec registration\n",
-                   kWaitMs);
+                   tag, kWaitMs);
             fflush(stdout);
-            ALOGW("push: debug switches not ready; waiting up to "
+            ALOGW("%s: debug controls not ready; waiting up to "
                   "%d ms",
-                  kWaitMs);
+                  tag, kWaitMs);
         }
         if (waited < kWaitMs)
             usleep(kPollMs * 1000);
     }
-    printf("cs35l41-exp push: debug switches still missing after "
-           "%d ms; pushing against best available card\n",
-           kWaitMs);
+    printf("cs35l41-exp %s: debug controls still missing after "
+           "%d ms; proceeding against best available card\n",
+           tag, kWaitMs);
     fflush(stdout);
-    ALOGE("push: debug switches missing after %d ms wait", kWaitMs);
+    ALOGE("%s: debug controls missing after %d ms wait", tag,
+          kWaitMs);
     /* Timed out: return whatever the final probe found (may be a
      * fallback card without the controls, or nullptr). */
     mixer = open_debug_card(&card);
@@ -445,11 +493,11 @@ void print_effective(const char* tag, const char* group,
     snprintf(line, sizeof(line),
              "%s exp_group=%s effective w1=%d calib=%d delta=%d "
              "none=%d poll=%d rate=%d ack=%d fs_gate=%d dc_fix=%d "
-             "pll_force=%d virt2_read=%d mute_gate=%d%s",
+             "virt2_read=%d%s",
              tag, group[0] != '\0' ? group : "none", eff.w1, eff.calib,
              eff.delta, eff.none, eff.poll, eff.rate, eff.ack,
-             eff.fs_gate, eff.dc_fix, eff.pll_force, eff.virt2_read,
-             eff.mute_gate, invalid ? " INVALID-RAW" : "");
+             eff.fs_gate, eff.dc_fix, eff.virt2_read,
+             invalid ? " INVALID-RAW" : "");
     printf("%s\n", line);
     fflush(stdout);
     if (invalid)
@@ -492,9 +540,10 @@ Effective compute_effective(bool* invalid_out) {
     std::string raw_rate = get_prop("persist.vendor.dsp.rate_prewrite", "");
     std::string raw_ack = get_prop("persist.vendor.dsp.resume_ack_ms", "");
     std::string raw_dc = get_prop("persist.vendor.dsp.dc_fix", "");
-    std::string raw_pll = get_prop("persist.vendor.dsp.pll_force", "");
     std::string raw_virt2 = get_prop("persist.vendor.dsp.virt2_read", "");
-    std::string raw_mgate = get_prop("persist.vendor.dsp.mute_gate", "");
+    /* R4.8: no property is read for "DSP Debug Pll Force" (kernel
+     * build-config baseline) or for "DSP Debug Mute Gate"
+     * (hard-wired closed); see the file header. */
 
     if (!group_valid(raw_group.c_str())) {
         invalid = true;
@@ -513,9 +562,7 @@ Effective compute_effective(bool* invalid_out) {
     parse_override(raw_poll, eff.poll, &eff.poll, &invalid);
     parse_override(raw_gate, eff.fs_gate, &eff.fs_gate, &invalid);
     parse_override(raw_dc, eff.dc_fix, &eff.dc_fix, &invalid);
-    parse_override(raw_pll, eff.pll_force, &eff.pll_force, &invalid);
     parse_override(raw_virt2, eff.virt2_read, &eff.virt2_read, &invalid);
-    parse_override(raw_mgate, eff.mute_gate, &eff.mute_gate, &invalid);
     /* rate is a 0/1 switch: present "0"/"1" both win (parse_override
      * keeps the group value only when unset/invalid). */
     parse_override(raw_rate, eff.rate, &eff.rate, &invalid);
@@ -532,19 +579,70 @@ Effective compute_effective(bool* invalid_out) {
         printf("WARNING: invalid raw experiment prop value(s): "
                "group=\"%s\" w1=\"%s\" calib=\"%s\" delta=\"%s\" "
                "none=\"%s\" poll=\"%s\" fs_gate=\"%s\" rate=\"%s\" "
-               "ack=\"%s\" dc_fix=\"%s\" pll_force=\"%s\" "
-               "virt2_read=\"%s\" mute_gate=\"%s\" (group/default "
+               "ack=\"%s\" dc_fix=\"%s\" "
+               "virt2_read=\"%s\" (group/default "
                "value kept for the invalid field)\n",
                raw_group.c_str(), raw_w1.c_str(), raw_calib.c_str(),
                raw_delta.c_str(), raw_none.c_str(), raw_poll.c_str(),
                raw_gate.c_str(), raw_rate.c_str(), raw_ack.c_str(),
-               raw_dc.c_str(), raw_pll.c_str(), raw_virt2.c_str(),
-               raw_mgate.c_str());
+               raw_dc.c_str(), raw_virt2.c_str());
         ALOGE("invalid raw experiment prop value(s); see stdout");
     }
 
     *invalid_out = invalid;
     return eff;
+}
+
+/* Write "DSP Debug Mute Gate" = 1 (closed) on SPK1..SPK4 with
+ * readback verify; returns the number of failed amps.  Since
+ * R4.8 this is the ONLY gate write this tool ever performs: it
+ * is boot mode's sole action and manual push's mandatory final
+ * step.  There is deliberately no code path that writes 0. */
+int write_gate_closed_all(struct mixer* mixer) {
+    int failures = 0;
+    for (int spk = 1; spk <= kNumSpk; spk++) {
+        int got = -1;
+        int wrc = spk_int_write(mixer, spk, "DSP Debug Mute Gate", 1);
+        int rrc = (wrc == 0)
+                      ? spk_int_read(mixer, spk, "DSP Debug Mute Gate",
+                                     &got)
+                      : -EIO;
+        bool ok = (wrc == 0 && rrc == 0 && got == 1);
+        if (!ok)
+            failures++;
+        printf("SPK%d DSP Debug Mute Gate req=1 readback=%d %s\n", spk,
+               got, ok ? "OK" : "MISMATCH");
+        fflush(stdout);
+        if (!ok) {
+            ALOGE("SPK%d mute gate close failed wrc=%d rrc=%d got=%d",
+                  spk, wrc, rrc, got);
+        } else {
+            ALOGI("SPK%d mute gate closed (readback=1)", spk);
+        }
+    }
+    return failures;
+}
+
+/* Boot mode (no-arg default): fixed gate-close only, regardless
+ * of any experiment property.  compute_effective() is never
+ * called here, so no persist.vendor.dsp.* value (legacy
+ * experiment leftovers included) can affect boot behaviour. */
+int mode_boot(struct mixer* mixer, int card) {
+    printf("cs35l41-exp boot card=%d name=%s (gate-close only; no "
+           "experiment props applied)\n",
+           card,
+           mixer_get_name(mixer) != nullptr ? mixer_get_name(mixer)
+                                            : "(unknown)");
+    fflush(stdout);
+    int failures = write_gate_closed_all(mixer);
+    printf("BOOT result: failures=%d\n", failures);
+    fflush(stdout);
+    if (failures != 0) {
+        ALOGE("boot gate-close failed failures=%d", failures);
+        return 1;
+    }
+    ALOGI("boot gate-close ok all amps");
+    return 0;
 }
 
 int mode_push(struct mixer* mixer, int card) {
@@ -582,6 +680,15 @@ int mode_push(struct mixer* mixer, int card) {
         }
     }
 
+    /* Mandatory final step (R4.8): (re)close the Mute Gate on
+     * every amp.  Push never writes "DSP Debug Pll Force" (build
+     * baseline) and never writes gate 0; a failed close fails
+     * the push. */
+    printf("PUSH final step: closing DSP Debug Mute Gate on all "
+           "amps\n");
+    fflush(stdout);
+    failures += write_gate_closed_all(mixer);
+
     printf("PUSH result: failures=%d invalid_raw=%d\n", failures,
            invalid ? 1 : 0);
     fflush(stdout);
@@ -605,9 +712,17 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         int src = cspl_state_read(mixer, spk, &raw, &decoded);
         int booted = -1;
         int brc = spk_int_read(mixer, spk, "DSP Booted", &booted);
-        int dc = -1, pll = -1, mgate = -1, virt2 = -1;
+        int dc = -1, pll = -1, pll_build = -1, mgate = -1, virt2 = -1;
         spk_int_read(mixer, spk, "DSP Debug Dc Fix", &dc);
+        /* Writable PLL switch value (read-only here; informational
+         * only -- this tool never writes it since R4.8). */
         spk_int_read(mixer, spk, "DSP Debug Pll Force", &pll);
+        /* Read-only build variant (kernel
+         * CONFIG_SND_SOC_CS35L41_PLL_FORCE_DEFAULT).  There is no
+         * mixer control exposing the PLL_CLK_CTRL register itself,
+         * so the Build value is the PLL baseline verify reports. */
+        spk_int_read(mixer, spk, "DSP Debug Pll Force Build",
+                     &pll_build);
         spk_int_read(mixer, spk, "DSP Debug Virt2 Read", &virt2);
         spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
 
@@ -617,25 +732,27 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         if (print_detail) {
             if (src == 0) {
                 printf("SPK%d CSPL_STATE raw=0x%08x decoded=%d(%s) "
-                       "DSP_Booted=%d%s dc_fix=%d pll_force=%d "
-                       "virt2_read=%d mute_gate=%d\n",
+                       "DSP_Booted=%d%s dc_fix=%d pll_sw=%d "
+                       "pll_build=%d "
+                       "virt2_read=%d mgate=%d\n",
                        spk, raw, decoded, cspl_state_name(decoded),
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       virt2, mgate);
+                       pll_build, virt2, mgate);
             } else {
                 printf("SPK%d CSPL_STATE %s DSP_Booted=%d%s "
-                       "dc_fix=%d pll_force=%d virt2_read=%d "
-                       "mute_gate=%d\n",
+                       "dc_fix=%d pll_sw=%d pll_build=%d virt2_read=%d "
+                       "mgate=%d\n",
                        spk,
                        src == -ENOENT ? "missing(ENOENT)" : "read-error",
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       virt2, mgate);
+                       pll_build, virt2, mgate);
             }
             fflush(stdout);
         }
         ALOGI("verify SPK%d cspl_rc=%d decoded=%d booted=%d dc=%d "
-              "pll=%d virt2=%d mgate=%d",
-              spk, src, decoded, booted, dc, pll, virt2, mgate);
+              "pll_sw=%d pll_build=%d virt2=%d mgate=%d",
+              spk, src, decoded, booted, dc, pll, pll_build, virt2,
+              mgate);
     }
     return running_mask;
 }
@@ -680,69 +797,41 @@ int mode_verify(struct mixer* mixer, int card) {
     return 0;
 }
 
+/* Release is DISABLED since R4.8: the Mute Gate is permanently
+ * closed in this build (kernel put of 0 is rejected as well), so
+ * there is nothing for a userspace "release" to do.  This mode
+ * performs exactly the read-only verify checks/output (STATE
+ * decode, gate state, PLL build value) and always exits nonzero.
+ * It contains no write path at all -- in particular it can never
+ * write the gate to 0, under any arguments. */
 int mode_release(struct mixer* mixer, int card) {
     printf("cs35l41-exp release card=%d name=%s\n", card,
            mixer_get_name(mixer) != nullptr ? mixer_get_name(mixer)
                                             : "(unknown)");
-    printf("release pre-checks (all must pass before any write):\n");
-    int mask = snapshot_verify(mixer, true);
-
-    bool ok = (mask == 0xf);
-    /* Explicit no-ERROR + gate-closed checks per amp (RUNNING==0
-     * already excludes ERROR==1; gate state checked separately). */
-    for (int spk = 1; spk <= kNumSpk && ok; spk++) {
-        uint32_t raw = 0xffffffffu;
-        int decoded = -1;
-        int mgate = -1;
-        int src = cspl_state_read(mixer, spk, &raw, &decoded);
-        int grc = spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
-        if (src != 0 || decoded != 0 || decoded == 1 || grc != 0 ||
-            mgate != 1) {
-            printf("SPK%d REFUSE: cspl_rc=%d decoded=%d mgate_rc=%d "
-                   "mute_gate=%d (want decoded=0 RUNNING, "
-                   "mute_gate=1 closed)\n",
-                   spk, src, decoded, grc, mgate);
-            fflush(stdout);
-            ALOGE("release refused at SPK%d", spk);
-            ok = false;
-        }
-    }
-    if (!ok) {
-        printf("RELEASE REFUSED: no writes performed\n");
-        fflush(stdout);
-        ALOGE("release refused; mute gate untouched");
-        return 1;
-    }
-
-    int failures = 0;
-    for (int spk = 1; spk <= kNumSpk; spk++) {
-        int got = -1;
-        int wrc = spk_int_write(mixer, spk, "DSP Debug Mute Gate", 0);
-        int rrc = (wrc == 0)
-                      ? spk_int_read(mixer, spk, "DSP Debug Mute Gate",
-                                     &got)
-                      : -EIO;
-        bool good = (wrc == 0 && rrc == 0 && got == 0);
-        if (!good)
-            failures++;
-        printf("SPK%d DSP Debug Mute Gate req=0 readback=%d %s\n", spk,
-               got, good ? "OK" : "MISMATCH");
-        fflush(stdout);
-        if (!good)
-            ALOGE("SPK%d release write failed wrc=%d rrc=%d got=%d",
-                  spk, wrc, rrc, got);
-    }
-    printf("RELEASE result: failures=%d\n", failures);
+    printf("release disabled in R4.8 experimental build: the DSP "
+           "Mute Gate is permanently closed and this mode never "
+           "writes it. Running the read-only verify checks only:\n");
     fflush(stdout);
-    return failures == 0 ? 0 : 1;
+    ALOGE("release disabled in R4.8 experimental build; "
+          "read-only status check only");
+    (void)mode_verify(mixer, card);
+    printf("RELEASE DISABLED: no writes performed (Mute Gate "
+           "untouched)\n");
+    fflush(stdout);
+    ALOGE("release disabled; mute gate untouched");
+    return 1;
 }
 
 void usage(const char* argv0) {
-    printf("usage: %s [push|verify|release]\n"
-           "  push    (default) apply persist.vendor.dsp.* experiment "
-           "vector to all amps\n"
-           "  verify  read-only CSPL_STATE/switch dump\n"
-           "  release open Mute Gate only if all amps RUNNING\n",
+    printf("usage: %s [boot|push|verify|release]\n"
+           "  boot    (default, no-arg) close DSP Debug Mute Gate "
+           "on all amps only (no experiment props)\n"
+           "  push    manual: apply persist.vendor.dsp.* experiment "
+           "vector, then (re)close Mute Gate as final step\n"
+           "  verify  read-only CSPL_STATE/switch dump (incl. PLL "
+           "build value)\n"
+           "  release DISABLED in R4.8 build: read-only status "
+           "check, exits nonzero, never writes\n",
            argv0);
     fflush(stdout);
 }
@@ -750,7 +839,10 @@ void usage(const char* argv0) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    const char* mode = "push";
+    /* No argument (the init boot service) runs the fixed
+     * gate-close-only boot mode; the experiment vector is
+     * applied only by an explicit manual "push" invocation. */
+    const char* mode = "boot";
     if (argc > 1)
         mode = argv[1];
     if (strcmp(mode, "-h") == 0 || strcmp(mode, "--help") == 0 ||
@@ -758,21 +850,25 @@ int main(int argc, char* argv[]) {
         usage(argv[0]);
         return 0;
     }
-    if (strcmp(mode, "push") != 0 && strcmp(mode, "verify") != 0 &&
-        strcmp(mode, "release") != 0) {
+    if (strcmp(mode, "boot") != 0 && strcmp(mode, "push") != 0 &&
+        strcmp(mode, "verify") != 0 && strcmp(mode, "release") != 0) {
         fprintf(stderr, "cs35l41-exp: unknown mode \"%s\"\n", mode);
         usage(argv[0]);
         return 1;
     }
 
     int card = -1;
-    /* Push (incl. the no-arg boot run) waits boundedly for codec
-     * registration; verify/release open immediately as before.
-     * The effective vector is computed inside mode_push(), i.e.
-     * after the wait, from the then-current props. */
+    /* Boot and push wait boundedly for codec registration (boot
+     * waits for the Mute Gate controls only); verify/release
+     * open immediately as before.  The effective vector is
+     * computed inside mode_push(), i.e. after the wait, from
+     * the then-current props (manual push only). */
+    bool is_boot = (strcmp(mode, "boot") == 0);
+    bool is_push = (strcmp(mode, "push") == 0);
     struct mixer* mixer =
-        (strcmp(mode, "push") == 0) ? open_debug_card_wait(&card)
-                                    : open_debug_card(&card);
+        (is_boot || is_push)
+            ? open_debug_card_wait(&card, /*gate_only=*/is_boot)
+            : open_debug_card(&card);
     if (mixer == nullptr) {
         fprintf(stderr,
                 "cs35l41-exp: no usable sound card found (tried "
@@ -785,7 +881,9 @@ int main(int argc, char* argv[]) {
           mixer_get_name(mixer) != nullptr ? mixer_get_name(mixer) : "?");
 
     int rc;
-    if (strcmp(mode, "verify") == 0)
+    if (is_boot)
+        rc = mode_boot(mixer, card);
+    else if (strcmp(mode, "verify") == 0)
         rc = mode_verify(mixer, card);
     else if (strcmp(mode, "release") == 0)
         rc = mode_release(mixer, card);

@@ -1,7 +1,10 @@
-# R4.7 CS35L41 exp pusher (/vendor/bin/cs35l41-exp, HAL repo P3):
-# oneshot init service (vendor.cs35l41-exp.rc) pushing CS35L41 exp
-# data at boot. Minimal domain: mirrors hal_audio_default's audio
-# prop read; ALSA control access for the push. Dedicated exec type
+# R4.7/R4.8 CS35L41 exp tool (/vendor/bin/cs35l41-exp, built in
+# audio/cs35l41-exp/): oneshot init service (vendor.cs35l41-exp.rc)
+# that at boot only closes the DSP Debug Mute Gate on all amps
+# (since R4.8 no experiment props are applied at boot; manual
+# push reads them on explicit invocation). Minimal domain:
+# mirrors hal_audio_default's audio prop read; ALSA control
+# access for the push. Dedicated exec type
 # + init_daemon_domain (exec transition from init), following the
 # batterysecret/remosaic_daemon precedent in this directory.
 type vendor_cs35l41_exp, domain;
