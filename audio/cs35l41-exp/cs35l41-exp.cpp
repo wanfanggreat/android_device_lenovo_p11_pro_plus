@@ -48,13 +48,16 @@
  *           value equals the default -- exactly the
  *           speaker_rotation.c semantics) and writes the experiment
  *           kcontrols on SPK1..SPK4 via tinyalsa with readback.
- *           Two switches are deliberately NOT part of the vector:
- *           "DSP Debug Pll Force" is never written from properties
- *           (the PLL baseline is the kernel build config
- *           CONFIG_SND_SOC_CS35L41_PLL_FORCE_DEFAULT; the read-only
- *           "DSP Debug Pll Force Build" kcontrol reports it), and
+ *           One switch is deliberately NOT part of the vector:
  *           "DSP Debug Mute Gate" is always (re)written to 1 as the
  *           final step.  Push can therefore never open the gate.
+ *           R4.10 adds manual-push-only singles applied after the
+ *           vector loop (never at boot; an absent prop leaves the
+ *           kernel control untouched): persist.vendor.dsp.pll_force
+ *           -> "DSP Debug Pll Force" (kernel applies it immediately;
+ *           the build default remains the fallback), .ready_mode
+ *           -> "DSP Debug Ready Mode", .startup_mode (0..2) ->
+ *           "DSP Debug Startup Mode".
  *           Exit 0 only when every write read back correctly and
  *           no raw property value was invalid.
  *   verify  Read-only.  Per amp: all DSP-debug switches, CSPL_STATE
@@ -72,11 +75,10 @@
  *
  * The defaults/group table below mirrors the experiment-vector
  * part of hal/audio_extn/speaker_rotation.c (dsp_debug_defaults /
- * dsp_debug_group_vector), minus the two switches removed above
- * (Pll Force and Mute Gate are no longer property-driven in this
- * tool; speaker_rotation.c is not linked on the stock path, so
- * the divergence is intentional -- do not re-add property reads
- * for them here).  virt2_read has no group column (individual
+ * dsp_debug_group_vector), minus the Mute Gate (R4.10 singles
+ * Pll Force/Ready Mode/Startup Mode are manual-push only, not
+ * group columns; speaker_rotation.c is not linked on the stock
+ * path).  virt2_read has no group column (individual
  * prop only, default 0).  CROSS-REF: speaker_rotation.c comments
  * (struct dsp_debug_effective / dsp_debug_group_vector /
  * speaker_rotation_apply_dsp_debug_props) point back here; any
@@ -133,11 +135,10 @@ const char* const kSpkCtlInfixes[] = {
 
 /* Effective experiment vector.  Field order mirrors the
  * experiment-vector part of speaker_rotation.c struct
- * dsp_debug_effective, minus the two switches that are no longer
- * property-driven since R4.8: "DSP Debug Pll Force" (baseline is
- * the kernel build config, reported read-only by the Build
- * kcontrol; this tool never writes it) and "DSP Debug Mute
- * Gate" (hard-wired closed by boot/push final step; see header). */
+ * dsp_debug_effective, minus the Mute Gate (hard-wired closed
+ * by the boot/push final step; see header).  R4.10 singles (Pll
+ * Force / Ready Mode / Startup Mode) are NOT part of this
+ * vector; mode_push applies them separately from their props. */
 struct Effective {
     int w1;
     int calib;      /* HAL-only (no kcontrol) */
@@ -680,6 +681,68 @@ int mode_push(struct mixer* mixer, int card) {
         }
     }
 
+    /* R4.10 manual-push-only singles.  Never applied at boot
+     * (mode_boot does not reach here); an absent prop leaves the
+     * kernel control at its current (default) value. */
+    {
+        struct R410Single {
+            const char* prop;
+            const char* suffix;
+            long lo;
+            long hi;
+        };
+        const R410Single singles[] = {
+            {"persist.vendor.dsp.pll_force", "DSP Debug Pll Force",
+             0, 1},
+            {"persist.vendor.dsp.ready_mode",
+             "DSP Debug Ready Mode", 0, 1},
+            {"persist.vendor.dsp.startup_mode",
+             "DSP Debug Startup Mode", 0, 2},
+        };
+        for (const auto& s : singles) {
+            std::string raw = get_prop(s.prop, "");
+            if (raw.empty()) {
+                printf("SPK* %-28s prop %s unset (keep kernel "
+                       "value)\n",
+                       s.suffix, s.prop);
+                fflush(stdout);
+                continue;
+            }
+            char* end = nullptr;
+            long v = strtol(raw.c_str(), &end, 10);
+            if (end == raw.c_str() || *end != '\0' || v < s.lo ||
+                v > s.hi) {
+                printf("SPK* %-28s prop %s=\"%s\" INVALID\n",
+                       s.suffix, s.prop, raw.c_str());
+                fflush(stdout);
+                failures++;
+                invalid = true;
+                continue;
+            }
+            for (int spk = 1; spk <= kNumSpk; spk++) {
+                int got = -1;
+                int wrc = spk_int_write(mixer, spk, s.suffix, (int)v);
+                int rrc = (wrc == 0)
+                              ? spk_int_read(mixer, spk, s.suffix,
+                                             &got)
+                              : -EIO;
+                bool ok = (wrc == 0 && rrc == 0 && got == (int)v);
+                if (!ok)
+                    failures++;
+                printf("SPK%d %-28s req=%ld readback=%d %s "
+                       "(R4.10 single)\n",
+                       spk, s.suffix, v, got,
+                       ok ? "OK" : "MISMATCH");
+                fflush(stdout);
+                if (!ok) {
+                    ALOGE("SPK%d %s req=%ld readback=%d wrc=%d "
+                          "rrc=%d",
+                          spk, s.suffix, v, got, wrc, rrc);
+                }
+            }
+        }
+    }
+
     /* Mandatory final step (R4.8): (re)close the Mute Gate on
      * every amp.  Push never writes "DSP Debug Pll Force" (build
      * baseline) and never writes gate 0; a failed close fails
@@ -713,6 +776,7 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         int booted = -1;
         int brc = spk_int_read(mixer, spk, "DSP Booted", &booted);
         int dc = -1, pll = -1, pll_build = -1, mgate = -1, virt2 = -1;
+        int ready_mode = -1, startup_mode = -1;
         spk_int_read(mixer, spk, "DSP Debug Dc Fix", &dc);
         /* Writable PLL switch value (read-only here; informational
          * only -- this tool never writes it since R4.8). */
@@ -724,6 +788,10 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         spk_int_read(mixer, spk, "DSP Debug Pll Force Build",
                      &pll_build);
         spk_int_read(mixer, spk, "DSP Debug Virt2 Read", &virt2);
+        spk_int_read(mixer, spk, "DSP Debug Ready Mode",
+                     &ready_mode);
+        spk_int_read(mixer, spk, "DSP Debug Startup Mode",
+                     &startup_mode);
         spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
 
         if (src == 0 && decoded == 0)
@@ -734,25 +802,25 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                 printf("SPK%d CSPL_STATE raw=0x%08x decoded=%d(%s) "
                        "DSP_Booted=%d%s dc_fix=%d pll_sw=%d "
                        "pll_build=%d "
-                       "virt2_read=%d mgate=%d\n",
+                       "virt2_read=%d mgate=%d ready_mode=%d startup_mode=%d\n",
                        spk, raw, decoded, cspl_state_name(decoded),
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate);
+                       pll_build, virt2, mgate, ready_mode, startup_mode);
             } else {
                 printf("SPK%d CSPL_STATE %s DSP_Booted=%d%s "
                        "dc_fix=%d pll_sw=%d pll_build=%d virt2_read=%d "
-                       "mgate=%d\n",
+                       "mgate=%d ready_mode=%d startup_mode=%d\n",
                        spk,
                        src == -ENOENT ? "missing(ENOENT)" : "read-error",
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate);
+                       pll_build, virt2, mgate, ready_mode, startup_mode);
             }
             fflush(stdout);
         }
         ALOGI("verify SPK%d cspl_rc=%d decoded=%d booted=%d dc=%d "
-              "pll_sw=%d pll_build=%d virt2=%d mgate=%d",
-              spk, src, decoded, booted, dc, pll, pll_build, virt2,
-              mgate);
+              "pll_sw=%d pll_build=%d virt2=%d mgate=%d ready=%d startup=%d",
+              spk, src, decoded, booted, dc, pll, pll_build, virt2, mgate, ready_mode,
+              startup_mode);
     }
     return running_mask;
 }
