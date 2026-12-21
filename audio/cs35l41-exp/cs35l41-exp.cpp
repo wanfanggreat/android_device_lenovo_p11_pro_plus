@@ -57,7 +57,11 @@
  *           -> "DSP Debug Pll Force" (kernel applies it immediately;
  *           the build default remains the fallback), .ready_mode
  *           -> "DSP Debug Ready Mode", .startup_mode (0..2) ->
- *           "DSP Debug Startup Mode".
+ *           "DSP Debug Startup Mode".  R4.12-P4 adds
+ *           .startup_order (0..3) -> "DSP Debug Startup Order"
+ *           (0=auto/natural, 1=1->2->3->4, 2=4->3->2->1,
+ *           3=2->4->1->3) with the same manual-push-only
+ *           semantics.
  *           Exit 0 only when every write read back correctly and
  *           no raw property value was invalid.
  *   verify  Read-only.  Per amp: all DSP-debug switches, CSPL_STATE
@@ -681,7 +685,8 @@ int mode_push(struct mixer* mixer, int card) {
         }
     }
 
-    /* R4.10 manual-push-only singles.  Never applied at boot
+    /* R4.10 manual-push-only singles (plus the R4.12-P4
+     * startup_order single).  Never applied at boot
      * (mode_boot does not reach here); an absent prop leaves the
      * kernel control at its current (default) value. */
     {
@@ -690,14 +695,17 @@ int mode_push(struct mixer* mixer, int card) {
             const char* suffix;
             long lo;
             long hi;
+            const char* tag;
         };
         const R410Single singles[] = {
             {"persist.vendor.dsp.pll_force", "DSP Debug Pll Force",
-             0, 1},
+             0, 1, "R4.10 single"},
             {"persist.vendor.dsp.ready_mode",
-             "DSP Debug Ready Mode", 0, 1},
+             "DSP Debug Ready Mode", 0, 1, "R4.10 single"},
             {"persist.vendor.dsp.startup_mode",
-             "DSP Debug Startup Mode", 0, 2},
+             "DSP Debug Startup Mode", 0, 2, "R4.10 single"},
+            {"persist.vendor.dsp.startup_order",
+             "DSP Debug Startup Order", 0, 3, "R4.12-P4 single"},
         };
         for (const auto& s : singles) {
             std::string raw = get_prop(s.prop, "");
@@ -730,9 +738,9 @@ int mode_push(struct mixer* mixer, int card) {
                 if (!ok)
                     failures++;
                 printf("SPK%d %-28s req=%ld readback=%d %s "
-                       "(R4.10 single)\n",
+                       "(%s)\n",
                        spk, s.suffix, v, got,
-                       ok ? "OK" : "MISMATCH");
+                       ok ? "OK" : "MISMATCH", s.tag);
                 fflush(stdout);
                 if (!ok) {
                     ALOGE("SPK%d %s req=%ld readback=%d wrc=%d "
@@ -777,7 +785,7 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         int booted = -1;
         int brc = spk_int_read(mixer, spk, "DSP Booted", &booted);
         int dc = -1, pll = -1, pll_build = -1, mgate = -1, virt2 = -1;
-        int ready_mode = -1, startup_mode = -1;
+        int ready_mode = -1, startup_mode = -1, startup_order = -1;
         spk_int_read(mixer, spk, "DSP Debug Dc Fix", &dc);
         /* Writable PLL switch value (read-only here; written
          * only by the R4.10 manual-push pll_force single). */
@@ -793,6 +801,10 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                      &ready_mode);
         spk_int_read(mixer, spk, "DSP Debug Startup Mode",
                      &startup_mode);
+        /* R4.12-P4 startup_order (read-only here; written
+         * only by the manual-push startup_order single). */
+        spk_int_read(mixer, spk, "DSP Debug Startup Order",
+                     &startup_order);
         spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
 
         if (src == 0 && decoded == 0)
@@ -803,25 +815,29 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                 printf("SPK%d CSPL_STATE raw=0x%08x decoded=%d(%s) "
                        "DSP_Booted=%d%s dc_fix=%d pll_sw=%d "
                        "pll_build=%d "
-                       "virt2_read=%d mgate=%d ready_mode=%d startup_mode=%d\n",
+                       "virt2_read=%d mgate=%d ready_mode=%d startup_mode=%d "
+                       "startup_order=%d\n",
                        spk, raw, decoded, cspl_state_name(decoded),
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate, ready_mode, startup_mode);
+                       pll_build, virt2, mgate, ready_mode, startup_mode,
+                       startup_order);
             } else {
                 printf("SPK%d CSPL_STATE %s DSP_Booted=%d%s "
                        "dc_fix=%d pll_sw=%d pll_build=%d virt2_read=%d "
-                       "mgate=%d ready_mode=%d startup_mode=%d\n",
+                       "mgate=%d ready_mode=%d startup_mode=%d startup_order=%d\n",
                        spk,
                        src == -ENOENT ? "missing(ENOENT)" : "read-error",
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate, ready_mode, startup_mode);
+                       pll_build, virt2, mgate, ready_mode, startup_mode,
+                       startup_order);
             }
             fflush(stdout);
         }
         ALOGI("verify SPK%d cspl_rc=%d decoded=%d booted=%d dc=%d "
-              "pll_sw=%d pll_build=%d virt2=%d mgate=%d ready=%d startup=%d",
+              "pll_sw=%d pll_build=%d virt2=%d mgate=%d ready=%d startup=%d "
+              "order=%d",
               spk, src, decoded, booted, dc, pll, pll_build, virt2, mgate, ready_mode,
-              startup_mode);
+              startup_mode, startup_order);
     }
     return running_mask;
 }
