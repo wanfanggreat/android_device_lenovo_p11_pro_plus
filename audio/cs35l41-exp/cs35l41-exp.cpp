@@ -744,9 +744,10 @@ int mode_push(struct mixer* mixer, int card) {
     }
 
     /* Mandatory final step (R4.8): (re)close the Mute Gate on
-     * every amp.  Push never writes "DSP Debug Pll Force" (build
-     * baseline) and never writes gate 0; a failed close fails
-     * the push. */
+     * every amp.  Push never writes gate 0; a failed close
+     * fails the push.  (The R4.10 Pll Force single above is the
+     * only PLL write; absent its prop the build baseline
+     * applies.) */
     printf("PUSH final step: closing DSP Debug Mute Gate on all "
            "amps\n");
     fflush(stdout);
@@ -778,8 +779,8 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         int dc = -1, pll = -1, pll_build = -1, mgate = -1, virt2 = -1;
         int ready_mode = -1, startup_mode = -1;
         spk_int_read(mixer, spk, "DSP Debug Dc Fix", &dc);
-        /* Writable PLL switch value (read-only here; informational
-         * only -- this tool never writes it since R4.8). */
+        /* Writable PLL switch value (read-only here; written
+         * only by the R4.10 manual-push pll_force single). */
         spk_int_read(mixer, spk, "DSP Debug Pll Force", &pll);
         /* Read-only build variant (kernel
          * CONFIG_SND_SOC_CS35L41_PLL_FORCE_DEFAULT).  There is no
