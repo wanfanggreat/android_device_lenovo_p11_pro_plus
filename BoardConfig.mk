@@ -68,17 +68,17 @@ $(call soong_config_set,qtiaudio,feature_lenovo_cirrus_speakers,true)
 # before BoardConfig.mk, so a value set here would arrive after
 # audio-tuning.mk's ifeq checks and never take effect.  The ?= false
 # defaults live in audio-tuning/audio-tuning.mk; enable a switch from
-# the command line instead, e.g. `m BOARD_AUDIO_CIRRUS_DSP_MIXER=true`
-# or `BOARD_AUDIO_STOCK_VOLUME_CURVE=true m ...`.
+# the command line instead, e.g.
+# `BOARD_AUDIO_STOCK_VOLUME_CURVE=true m ...`.  The mixer variant is
+# selected separately via TB_AUDIO_MIXER_VARIANT=asp|dsp in device.mk.
 # BOARD_AUDIO_STOCK_VOLUME_CURVE=true installs a default_volume_tables.xml
 # whose SPEAKER curve (1,-4600 / 20,-3600 / 60,-1800 / 100,0) matches the
 # stock ZUI 15 tuning instead of the R3/LineageOS points
 # (1,-5800 / 20,-4000 / 60,-1700 / 100,0); all other curves stay R3.
 # Effect: louder speaker output at low/mid volume indices.  No other
 # stream/device curve changes.
-# BOARD_AUDIO_CIRRUS_DSP_MIXER is deprecated/no-op (see
-# audio-tuning/audio-tuning.mk).  Stock DSP routing is selected at
-# build time only via TB_AUDIO_MIXER_VARIANT=dsp in device.mk: in
+# Stock DSP routing is selected at build time only via
+# TB_AUDIO_MIXER_VARIANT=dsp in device.mk (asp is the default): in
 # mixer_paths.xml paths "speaker" and "speaker-mono", SPK1..4 PCM Source
 # goes from ASP back to DSP (8 lines, nothing else changes), so the
 # CS35L41 DSP1 signal chain (EQ/DRC/PDL/Protect Lite/PICL, per-amp

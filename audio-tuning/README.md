@@ -93,13 +93,14 @@ environment form works too).  Do **not** set the switch in
 `audio-tuning.mk` has already tested it and has no effect.  That is
 why the `?=` defaults live in `audio-tuning.mk`.
 
-## Deprecated: BOARD_AUDIO_CIRRUS_DSP_MIXER
+## Mixer variant: TB_AUDIO_MIXER_VARIANT
 
-Formerly replaced the default `mixer_paths.xml` with the DSP
-variant at build time (8 `PCM Source` lines).  Superseded by
-`TB_AUDIO_MIXER_VARIANT` in `device.mk` (build-time only); the
-variable stays defined (enabling it prints a warning and changes
-nothing) so existing command lines keep working.  The old warning
+The default `mixer_paths.xml` variant is selected at build time
+only via `TB_AUDIO_MIXER_VARIANT=asp|dsp` in `device.mk` (asp is
+the default; dsp changes the 8 `PCM Source` lines in the
+`speaker` and `speaker-mono` paths).  The former deprecated
+no-op mixer switch has been removed entirely and is no longer
+defined or read anywhere — do not use it.  The old warning
 still applies: the R3 kernel cannot start the CS35L41 HALO DSP
 reliably, so the DSP path is only meaningful together with a kernel
 implementing the stock HALO start sequence.
