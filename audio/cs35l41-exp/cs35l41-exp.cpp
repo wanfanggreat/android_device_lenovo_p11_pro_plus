@@ -57,11 +57,11 @@
  *           -> "DSP Debug Pll Force" (kernel applies it immediately;
  *           the build default remains the fallback), .ready_mode
  *           -> "DSP Debug Ready Mode", .startup_mode (0..2) ->
- *           "DSP Debug Startup Mode".  R4.12-P4 adds
- *           .startup_order (0..3) -> "DSP Debug Startup Order"
- *           (0=auto/natural, 1=1->2->3->4, 2=4->3->2->1,
- *           3=2->4->1->3) with the same manual-push-only
- *           semantics.
+ *           "DSP Debug Startup Mode".  (R4.12-P4 added a
+ *           .startup_order single; R4.13-K2 removed it with
+ *           the sequencer -- push no longer writes the
+ *           control, verify still displays it and it reads 0
+ *           from the inert kernel node.)
  *           Exit 0 only when every write read back correctly and
  *           no raw property value was invalid.
  *   verify  Read-only.  Per amp: all DSP-debug switches, CSPL_STATE
@@ -158,16 +158,19 @@ struct Effective {
 
 /* Mirror of speaker_rotation.c dsp_debug_defaults (R4.5 defaults
  * extended with the R4.7 kernel default dc=0, virt2=0, which equal
- * the kernel control defaults).  The Pll Force / Mute Gate entries
+ * the kernel control defaults).  R4.13-K2: rate=0 aligns the push
+ * defaults with the kernel defaults, so a bare push no longer
+ * re-enables rate prewrite.  The Pll Force / Mute Gate entries
  * of the original table are gone (see struct comment). */
-const Effective kDefaults = {1, 0, 0, 0, 0, 1, 5, 1, 0, 0};
+const Effective kDefaults = {1, 0, 0, 0, 0, 0, 5, 1, 0, 0};
 
 /* Mirror of speaker_rotation.c dsp_debug_group_vector().  R4.6
  * columns are unchanged; R4.7 adds dc_fix per group:
  *   G0 dc=0   G1 dc=0   G2 dc=1   G3 dc=0   G4 dc=1   G5 dc=1
  * G6 (R4.6 only) keeps the kernel default dc=0.
- * Every group sets poll=1, ack=20; rate stays 1.
- * Full table (defaults w1=1 calib=0 delta=0 none=0 poll=0 rate=1
+ * Every group sets poll=1, ack=20; rate stays at the R4.13
+ * kernel-aligned default 0 (no group column sets it).
+ * Full table (defaults w1=1 calib=0 delta=0 none=0 poll=0 rate=0
  * ack=5 fs_gate=1 dc=0 virt2=0):
  *   G0: poll=1 ack=20
  *   G1: w1=0 poll=1 ack=20
@@ -685,10 +688,12 @@ int mode_push(struct mixer* mixer, int card) {
         }
     }
 
-    /* R4.10 manual-push-only singles (plus the R4.12-P4
-     * startup_order single).  Never applied at boot
-     * (mode_boot does not reach here); an absent prop leaves the
-     * kernel control at its current (default) value. */
+    /* R4.10 manual-push-only singles.  (The R4.12-P4
+     * startup_order single was removed in R4.13-K2 with the
+     * sequencer; push no longer writes that control.)
+     * Never applied at boot (mode_boot does not reach here);
+     * an absent prop leaves the kernel control at its
+     * current (default) value. */
     {
         struct R410Single {
             const char* prop;
@@ -704,8 +709,6 @@ int mode_push(struct mixer* mixer, int card) {
              "DSP Debug Ready Mode", 0, 1, "R4.10 single"},
             {"persist.vendor.dsp.startup_mode",
              "DSP Debug Startup Mode", 0, 2, "R4.10 single"},
-            {"persist.vendor.dsp.startup_order",
-             "DSP Debug Startup Order", 0, 3, "R4.12-P4 single"},
         };
         for (const auto& s : singles) {
             std::string raw = get_prop(s.prop, "");
@@ -801,8 +804,8 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                      &ready_mode);
         spk_int_read(mixer, spk, "DSP Debug Startup Mode",
                      &startup_mode);
-        /* R4.12-P4 startup_order (read-only here; written
-         * only by the manual-push startup_order single). */
+        /* R4.13-K2: inert Startup Order node (sequencer
+         * removed); read-only here, reads 0. */
         spk_int_read(mixer, spk, "DSP Debug Startup Order",
                      &startup_order);
         spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
