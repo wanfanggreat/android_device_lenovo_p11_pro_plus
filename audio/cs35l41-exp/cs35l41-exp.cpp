@@ -57,11 +57,7 @@
  *           -> "DSP Debug Pll Force" (kernel applies it immediately;
  *           the build default remains the fallback), .ready_mode
  *           -> "DSP Debug Ready Mode", .startup_mode (0..2) ->
- *           "DSP Debug Startup Mode".  (R4.12-P4 added a
- *           .startup_order single; R4.13-K2 removed it with
- *           the sequencer -- push no longer writes the
- *           control, verify still displays it and it reads 0
- *           from the inert kernel node.)
+ *           "DSP Debug Startup Mode".
  *           Exit 0 only when every write read back correctly and
  *           no raw property value was invalid.
  *   verify  Read-only.  Per amp: all DSP-debug switches, CSPL_STATE
@@ -688,9 +684,7 @@ int mode_push(struct mixer* mixer, int card) {
         }
     }
 
-    /* R4.10 manual-push-only singles.  (The R4.12-P4
-     * startup_order single was removed in R4.13-K2 with the
-     * sequencer; push no longer writes that control.)
+    /* R4.10 manual-push-only singles.
      * Never applied at boot (mode_boot does not reach here);
      * an absent prop leaves the kernel control at its
      * current (default) value. */
@@ -788,7 +782,7 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
         int booted = -1;
         int brc = spk_int_read(mixer, spk, "DSP Booted", &booted);
         int dc = -1, pll = -1, pll_build = -1, mgate = -1, virt2 = -1;
-        int ready_mode = -1, startup_mode = -1, startup_order = -1;
+        int ready_mode = -1, startup_mode = -1;
         spk_int_read(mixer, spk, "DSP Debug Dc Fix", &dc);
         /* Writable PLL switch value (read-only here; written
          * only by the R4.10 manual-push pll_force single). */
@@ -804,10 +798,6 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                      &ready_mode);
         spk_int_read(mixer, spk, "DSP Debug Startup Mode",
                      &startup_mode);
-        /* R4.13-K2: inert Startup Order node (sequencer
-         * removed); read-only here, reads 0. */
-        spk_int_read(mixer, spk, "DSP Debug Startup Order",
-                     &startup_order);
         spk_int_read(mixer, spk, "DSP Debug Mute Gate", &mgate);
 
         if (src == 0 && decoded == 0)
@@ -818,29 +808,25 @@ int snapshot_verify(struct mixer* mixer, bool print_detail) {
                 printf("SPK%d CSPL_STATE raw=0x%08x decoded=%d(%s) "
                        "DSP_Booted=%d%s dc_fix=%d pll_sw=%d "
                        "pll_build=%d "
-                       "virt2_read=%d mgate=%d ready_mode=%d startup_mode=%d "
-                       "startup_order=%d\n",
+                       "virt2_read=%d mgate=%d ready_mode=%d startup_mode=%d\n",
                        spk, raw, decoded, cspl_state_name(decoded),
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate, ready_mode, startup_mode,
-                       startup_order);
+                       pll_build, virt2, mgate, ready_mode, startup_mode);
             } else {
                 printf("SPK%d CSPL_STATE %s DSP_Booted=%d%s "
                        "dc_fix=%d pll_sw=%d pll_build=%d virt2_read=%d "
-                       "mgate=%d ready_mode=%d startup_mode=%d startup_order=%d\n",
+                       "mgate=%d ready_mode=%d startup_mode=%d\n",
                        spk,
                        src == -ENOENT ? "missing(ENOENT)" : "read-error",
                        booted, brc == 0 ? "" : "(missing)", dc, pll,
-                       pll_build, virt2, mgate, ready_mode, startup_mode,
-                       startup_order);
+                       pll_build, virt2, mgate, ready_mode, startup_mode);
             }
             fflush(stdout);
         }
         ALOGI("verify SPK%d cspl_rc=%d decoded=%d booted=%d dc=%d "
-              "pll_sw=%d pll_build=%d virt2=%d mgate=%d ready=%d startup=%d "
-              "order=%d",
+              "pll_sw=%d pll_build=%d virt2=%d mgate=%d ready=%d startup=%d",
               spk, src, decoded, booted, dc, pll, pll_build, virt2, mgate, ready_mode,
-              startup_mode, startup_order);
+              startup_mode);
     }
     return running_mask;
 }
