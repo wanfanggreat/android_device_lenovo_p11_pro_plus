@@ -106,8 +106,3 @@
 # WiFi
 /vendor/bin/nv_mac                                                      u:object_r:vendor_wcnss_service_exec:s0
 /data/vendor/mac_addr(/.*)?                                             u:object_r:vendor_wifi_vendor_data_file:s0
-
-# R4.7 CS35L41 exp pusher (HAL repo P3 binary; rc vendor.cs35l41-exp.rc).
-# Dedicated exec type with init_daemon_domain transition (see
-# cs35l41_exp.te), not the shared vendor_file_exec.
-/vendor/bin/cs35l41-exp                                                u:object_r:vendor_cs35l41_exp_exec:s0

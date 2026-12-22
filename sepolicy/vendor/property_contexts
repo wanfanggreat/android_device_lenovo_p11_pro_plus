@@ -1,11 +1,6 @@
 # Audio
 audio.soundtrigger.debug.urser_id               u:object_r:vendor_audio_prop:s0
 audio_hal.in_period_size                        u:object_r:vendor_audio_prop:s0
-# R4.5/R4.6 DSP debug props (speaker_rotation.c reads
-# persist.vendor.dsp.*); previously unmapped (default type).
-# Map to vendor_audio_prop so hal_audio_default and the R4.7
-# vendor_cs35l41_exp pusher can read them via get_prop.
-persist.vendor.dsp.                           u:object_r:vendor_audio_prop:s0
 
 # Dolby
 vendor.dolby.                                   u:object_r:vendor_dolby_prop:s0
