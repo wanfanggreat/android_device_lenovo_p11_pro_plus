@@ -62,15 +62,12 @@ PRODUCT_PACKAGES += \
 # selected by libhardware via ro.hardware.audio.primary=p11_pro_plus
 # in vendor.prop.  No soong module may provide that file name, so
 # neither the CAF primary HAL module nor the R4.7 selector module
-# (HAL repo exp/) is packaged any more.  cs35l41-exp
-# stays: it is the HAL-independent experiment pusher at
-# /vendor/bin/cs35l41-exp (rc + sepolicy below).
+# (HAL repo exp/) is packaged any more.
 # libtinycompress: stock HAL DT_NEEDED 32-bit; was transitive via CAF HAL
 # until R4.8 dropped audio.primary.kona (missing -> dlopen fails, no audio).
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
     libtinycompress \
-    cs35l41-exp \
     audio.r_submix.default \
     audio.usbv2.default \
 
@@ -538,11 +535,6 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/vendor.qti.hardware.sensorscalibrate@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.qti.hardware.sensorscalibrate@1.0-service.rc \
     $(LOCAL_PATH)/rootdir/etc/vendor.sensors.qti.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.sensors.qti.rc \
     $(LOCAL_PATH)/rootdir/etc/vendor.sensors.sscrpcd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.sensors.sscrpcd.rc
-
-# R4.7 CS35L41 exp pusher rc (binary from HAL repo P3 at
-# /vendor/bin/cs35l41-exp; sepolicy vendor_cs35l41_exp)
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/vendor.cs35l41-exp.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.cs35l41-exp.rc
 
 # Service Tracker
 PRODUCT_PACKAGES += \
