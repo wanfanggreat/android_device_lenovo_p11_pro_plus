@@ -42,15 +42,11 @@
 # an environment variable), so the switch can be enabled externally
 # without editing any file.
 #
-# BOARD_AUDIO_CIRRUS_DSP_MIXER is DEPRECATED and now a no-op: it used
-# to replace the default mixer_paths.xml with the DSP variant at build
-# time.  It is superseded by TB_AUDIO_MIXER_VARIANT in device.mk
-# (asp default / dsp, build-time only; no runtime selection).  The
-# variable is kept defined so existing command lines do not break;
-# enabling it only prints a warning.  WARNING unchanged: the DSP path
-# is only usable together with a kernel that implements the stock
-# CS35L41 HALO start sequence, and the HAL safety gate keeps the
-# speaker silent until calibration completes on all four amplifiers.
+# WARNING: the DSP path is only usable together with a kernel that
+# implements the stock CS35L41 HALO start sequence, and the HAL
+# safety gate keeps the speaker silent until calibration completes
+# on all four amplifiers.  Mixer variant selection is build-time
+# only via TB_AUDIO_MIXER_VARIANT in device.mk.
 #
 # BOARD_AUDIO_STOCK_VOLUME_CURVE=true: /vendor/etc/default_volume_tables.xml
 # with only DEFAULT_DEVICE_CATEGORY_SPEAKER_VOLUME_CURVE replaced by the
@@ -60,7 +56,6 @@
 # The stock curve was tuned against the stock DSP chain: pair it with
 # the DSP test path (TB_AUDIO_MIXER_VARIANT=dsp), not with ASP.
 
-BOARD_AUDIO_CIRRUS_DSP_MIXER ?= false
 BOARD_AUDIO_STOCK_VOLUME_CURVE ?= false
 
 # Mixer: NO install here (see Installation model above).  The ASP
@@ -74,10 +69,6 @@ BOARD_AUDIO_STOCK_VOLUME_CURVE ?= false
 #
 # Always-installed volume variant at a distinct destination.
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio-tuning/default_volume_tables_stock_speaker.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables_stock_speaker.xml
-
-ifeq ($(BOARD_AUDIO_CIRRUS_DSP_MIXER),true)
-$(warning BOARD_AUDIO_CIRRUS_DSP_MIXER=true is deprecated and ignored: select the mixer variant at build time with TB_AUDIO_MIXER_VARIANT=dsp in device.mk (see audio-tuning/README.md))
-endif
 
 ifeq ($(BOARD_AUDIO_STOCK_VOLUME_CURVE),true)
 $(warning BOARD_AUDIO_STOCK_VOLUME_CURVE=true: installing stock speaker volume curve as the default /vendor/etc/default_volume_tables.xml (pair with TB_AUDIO_MIXER_VARIANT=dsp))

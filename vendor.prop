@@ -93,7 +93,6 @@ ro.surface_flinger.use_color_management=true
 ro.surface_flinger.wcg_composition_dataspace=143261696
 ro.vendor.audio.sdk.fluencetype=none
 ro.vendor.audio.sdk.ssr=false
-ro.audio.monitorRotation=true
 ro.audio.gsensor_rotation=true
 ro.vendor.bluetooth.wipower=false
 ro.vendor.dolby.dax.version=DAX3_3.8.5.20_r1
