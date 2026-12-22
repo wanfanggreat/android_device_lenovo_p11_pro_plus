@@ -1,7 +1,7 @@
-# R4.7/R4.8 CS35L41 exp tool (/vendor/bin/cs35l41-exp, built in
+# R4.7/R4.14 CS35L41 exp tool (/vendor/bin/cs35l41-exp, built in
 # audio/cs35l41-exp/): oneshot init service (vendor.cs35l41-exp.rc)
-# that at boot only closes the DSP Debug Mute Gate on all amps
-# (since R4.8 no experiment props are applied at boot; manual
+# whose no-arg boot run is a no-op success
+# (no experiment props are applied at boot; manual
 # push reads them on explicit invocation). Minimal domain:
 # mirrors hal_audio_default's audio prop read; ALSA control
 # access for the push. Dedicated exec type

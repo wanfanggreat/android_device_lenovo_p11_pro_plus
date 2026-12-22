@@ -1,9 +1,9 @@
-# R4.7/R4.8: CS35L41 exp tool (/vendor/bin/cs35l41-exp, built in
+# R4.7/R4.14: CS35L41 exp tool (/vendor/bin/cs35l41-exp, built in
 # audio/cs35l41-exp/). This rc and the sepolicy domain
-# (sepolicy/vendor/cs35l41_exp.te) are the device-tree side.  Since
-# R4.8 the no-arg boot run only closes the DSP Debug Mute Gate on
-# all amps (no experiment props applied at boot); the manual
-# experiment push is invoked explicitly by the operator.
+# (sepolicy/vendor/cs35l41_exp.te) are the device-tree side.  The
+# no-arg boot run is a no-op success (no experiment props applied
+# at boot); the manual experiment push is invoked explicitly by
+# the operator.
 service vendor.cs35l41-exp /vendor/bin/cs35l41-exp
     class hal
     oneshot
