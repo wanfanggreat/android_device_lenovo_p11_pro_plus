@@ -1,0 +1,45 @@
+type vendor_hvdcp, domain;
+type vendor_hvdcp_exec, vendor_file_type, exec_type;
+
+init_daemon_domain(vendor_hvdcp)
+
+# Qualcomm hvdcp_opti daemon (stock vendor_sepolicy.cil:6903-6947, adapted to
+# LOS24 type names/macros). Scope is stock's own sysfs list only; the stock
+# vendor_qg_device rule is dropped (type does not exist in this tree) and
+# the stock system_suspend/hwservicemanager binder rules are dropped (the
+# binary has no binder/IPC imports; suspend blocking uses the wakelock
+# group + BLOCK_SUSPEND capability from its rc service definition).
+allow vendor_hvdcp {
+    vendor_sysfs_battery_supply
+    vendor_sysfs_usb_supply
+    vendor_sysfs_usbpd_device
+    vendor_sysfs_vadc_dev
+    vendor_sysfs_spmi_dev
+}:dir r_dir_perms;
+
+allow vendor_hvdcp {
+    vendor_sysfs_battery_supply
+    vendor_sysfs_usb_supply
+    vendor_sysfs_usbpd_device
+    vendor_sysfs_vadc_dev
+    vendor_sysfs_spmi_dev
+}:file rw_file_perms;
+
+allow vendor_hvdcp {
+    vendor_sysfs_battery_supply
+    vendor_sysfs_usb_supply
+    vendor_sysfs_spmi_dev
+    vendor_sysfs_vadc_dev
+}:lnk_file r_file_perms;
+
+allow vendor_hvdcp vendor_hvdcp_device:chr_file rw_file_perms;
+allow vendor_hvdcp sysfs_wake_lock:file rw_file_perms;
+
+allow vendor_hvdcp self:capability2 { wake_alarm block_suspend };
+allow vendor_hvdcp self:netlink_kobject_uevent_socket create_socket_perms;
+
+allow vendor_hvdcp mnt_vendor_file:dir r_dir_perms;
+allow vendor_hvdcp vendor_persist_hvdcp_file:dir create_dir_perms;
+allow vendor_hvdcp vendor_persist_hvdcp_file:file create_file_perms;
+
+set_prop(vendor_hvdcp, vendor_hvdcp_opti_prop)

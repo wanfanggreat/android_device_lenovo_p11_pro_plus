@@ -154,6 +154,21 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilts/stock/etc/permissions/qti_fingerprint_interface.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/qti_fingerprint_interface.xml \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml
 
+# HVDCP optimization (Qualcomm chg-policy): stock hvdcp_opti daemon restored
+# with its permission script and init services. Binaries are byte-identical
+# extractions from the ZUI 15.0.485 vendor partition (super_6 vendor_a):
+#   hvdcp_opti        324976 B  SHA-256 e777fc7f14bbba03f8f687ef5407909dc30586cf3a90f3d9b44d770aed215d04
+#   init.qti.chg_policy.sh 2375 B SHA-256 e4f4ab1a575ba1cb5929d10d64301eccdf7905a20a691a804cd14458851168f7
+#   charger_monitor rc       SHA-256 954cca62151064db4ec3b16548c378d8538736cc39adc1a1601edf39d336c7b4
+# (rc shipped here drops only stock's charger_fstab mount_all line; see file.)
+# The same three vendor paths are also listed in proprietary-files.txt for
+# provenance; if extract-files.sh is ever re-run, drop the generated
+# vendor/lenovo entries for them to avoid duplicate PRODUCT_COPY_FILES.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilts/stock/bin/hvdcp_opti:$(TARGET_COPY_OUT_VENDOR)/bin/hvdcp_opti \
+    $(LOCAL_PATH)/prebuilts/stock/bin/init.qti.chg_policy.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.chg_policy.sh \
+    $(LOCAL_PATH)/prebuilts/stock/etc/init/vendor.qti.hardware.charger_monitor@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.qti.hardware.charger_monitor@1.0-service.rc
+
 # 指纹 HAL 的 VINTF 声明写在 manifest.xml 里（见该文件 android.hardware.biometrics.fingerprint
 # 条目），不能用 PRODUCT_COPY_FILES 安装 vintf/manifest 下的 xml —— build 会直接报错。
 
