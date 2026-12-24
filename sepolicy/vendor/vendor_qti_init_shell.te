@@ -7,6 +7,3 @@ allow vendor_qti_init_shell sysfs_wakeup:file setattr;
 allow vendor_qti_init_shell vendor_bluetooth_prop:property_service set;
 allow vendor_qti_init_shell vendor_wifi_vendor_data_file:dir search;
 allow vendor_qti_init_shell vendor_wifi_vendor_data_file:file r_file_perms;
-
-# init.qti.chg_policy.sh: setprop persist.vendor.hvdcp_opti.start 0/1/2
-set_prop(vendor_qti_init_shell, vendor_hvdcp_opti_prop)

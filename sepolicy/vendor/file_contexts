@@ -106,9 +106,3 @@
 # WiFi
 /vendor/bin/nv_mac                                                      u:object_r:vendor_wcnss_service_exec:s0
 /data/vendor/mac_addr(/.*)?                                             u:object_r:vendor_wifi_vendor_data_file:s0
-
-# HVDCP optimization (stock vendor_file_contexts:349/:463/:657/:709)
-/vendor/bin/hvdcp_opti                                                  u:object_r:vendor_hvdcp_exec:s0
-/vendor/bin/init\.qti\.chg_policy\.sh                                u:object_r:vendor_qti_init_shell_exec:s0
-/dev/usb_ext_chg                                                        u:object_r:vendor_hvdcp_device:s0
-/mnt/vendor/persist/hvdcp_opti(/.*)?                                    u:object_r:vendor_persist_hvdcp_file:s0

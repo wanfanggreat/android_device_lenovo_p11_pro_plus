@@ -161,9 +161,9 @@ PRODUCT_COPY_FILES += \
 #   init.qti.chg_policy.sh 2375 B SHA-256 e4f4ab1a575ba1cb5929d10d64301eccdf7905a20a691a804cd14458851168f7
 #   charger_monitor rc       SHA-256 954cca62151064db4ec3b16548c378d8538736cc39adc1a1601edf39d336c7b4
 # (rc shipped here drops only stock's charger_fstab mount_all line; see file.)
-# The same three vendor paths are also listed in proprietary-files.txt for
-# provenance; if extract-files.sh is ever re-run, drop the generated
-# vendor/lenovo entries for them to avoid duplicate PRODUCT_COPY_FILES.
+# Single source of truth (fingerprint precedent): these three paths are
+# intentionally NOT listed in proprietary-files.txt, so re-running
+# extract-files.sh can never generate a duplicate PRODUCT_COPY_FILES target.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilts/stock/bin/hvdcp_opti:$(TARGET_COPY_OUT_VENDOR)/bin/hvdcp_opti \
     $(LOCAL_PATH)/prebuilts/stock/bin/init.qti.chg_policy.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.chg_policy.sh \

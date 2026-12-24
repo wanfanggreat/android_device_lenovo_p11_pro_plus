@@ -64,22 +64,10 @@ sys.thermal.                                    u:object_r:vendor_thermal_normal
 vendor.sys.thermal.                             u:object_r:vendor_thermal_normal_prop:s0
 persist.sys.thermal.config                      u:object_r:vendor_thermal_normal_prop:s0
 
-# HVDCP optimization (stock vendor_property_contexts:272/:335-349;
-# std_pd (underscore) and qbg added per binary property strings)
-ctl.vendor.hvdcp_opti                        u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.bms.                          u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.chg.                          u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.chg_plcy_mgr.                 u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.cp.                           u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.ctm.                          u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.hvdcp2.                       u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.hvdcp_opti.                   u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.hvdcp.                        u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.pps.                          u:object_r:vendor_hvdcp_opti_prop:s0
+# HVDCP optimization: the vendor_hvdcp domain, vendor_hvdcp_opti_prop type and
+# the stock persist.vendor.* mappings already come from qcom legacy-um qva
+# policy (hvdcp.te/property.te/property_contexts). Only these two prefixes,
+# which the stock hvdcp_opti binary reads (property strings) but stock
+# contexts never registered, are added here:
 persist.vendor.qbg.                          u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.qg.                           u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.soh.                          u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.std-pd.                       u:object_r:vendor_hvdcp_opti_prop:s0
 persist.vendor.std_pd.                       u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.tb.                           u:object_r:vendor_hvdcp_opti_prop:s0
-persist.vendor.vin.                          u:object_r:vendor_hvdcp_opti_prop:s0
