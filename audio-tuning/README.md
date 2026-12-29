@@ -8,8 +8,8 @@ non-git unpacked tree and is never modified at build time.
 
 | File (this repo) | Installed destination | Selected by |
 |---|---|---|
-| `mixer_paths_asp_chfix.xml` | `/vendor/etc/mixer_paths.xml` | `TB_AUDIO_MIXER_VARIANT=asp` (default, in `device.mk`) |
-| `mixer_paths_dsp.xml` | `/vendor/etc/mixer_paths.xml` (never a separate `/vendor/etc/mixer_paths_dsp.xml`) | `TB_AUDIO_MIXER_VARIANT=dsp` (in `device.mk`) |
+| `mixer_paths_asp_chfix.xml` | `/vendor/etc/mixer_paths.xml` | `TB_AUDIO_MIXER_VARIANT=asp` (optional fallback, in `device.mk`) |
+| `mixer_paths_dsp.xml` | `/vendor/etc/mixer_paths.xml` (never a separate `/vendor/etc/mixer_paths_dsp.xml`) | `TB_AUDIO_MIXER_VARIANT=dsp` (default, in `device.mk`) |
 | `default_volume_tables_stock_speaker.xml` | `/vendor/etc/default_volume_tables_stock_speaker.xml` (always, unused at runtime) and, with `BOARD_AUDIO_STOCK_VOLUME_CURVE=true`, also as the default `/vendor/etc/default_volume_tables.xml` | Build switch only |
 
 `proprietary-files.txt` no longer lists `vendor/etc/mixer_paths.xml`,
@@ -71,7 +71,7 @@ other value is a build error.  There is no on-device switching:
 ## Stock speaker volume curve
 
 `BOARD_AUDIO_STOCK_VOLUME_CURVE=true` (build-time only, default
-`false`): only `DEFAULT_DEVICE_CATEGORY_SPEAKER_VOLUME_CURVE`
+`true`): only `DEFAULT_DEVICE_CATEGORY_SPEAKER_VOLUME_CURVE`
 points become the stock values `1,-4600 / 20,-3600 / 60,-1800 /
 100,0` (R3: `1,-5800 / 20,-4000 / 60,-1700 / 100,0`).
 Media/assistant/headset/earpiece curves keep R3 values.

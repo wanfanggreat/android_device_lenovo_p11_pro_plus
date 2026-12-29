@@ -33,10 +33,22 @@
         <point>100,-600</point>
     </reference>
     <reference name="DEFAULT_MEDIA_VOLUME_CURVE">
-    <!-- Default Media reference Volume Curve -->
-        <point>1,-5800</point>
-        <point>20,-4000</point>
-        <point>60,-1700</point>
+    <!-- Default Media reference Volume Curve (stock ZUI 15.0.485 16-point curve) -->
+        <point>1,-5400</point>
+        <point>6,-5000</point>
+        <point>13,-4450</point>
+        <point>20,-3900</point>
+        <point>26,-3400</point>
+        <point>33,-2900</point>
+        <point>40,-2700</point>
+        <point>46,-2400</point>
+        <point>53,-2200</point>
+        <point>60,-1950</point>
+        <point>66,-1700</point>
+        <point>73,-1500</point>
+        <point>80,-1200</point>
+        <point>86,-900</point>
+        <point>93,-650</point>
         <point>100,0</point>
     </reference>
     <reference name="DEFAULT_DEVICE_CATEGORY_HEADSET_VOLUME_CURVE">

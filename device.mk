@@ -602,6 +602,7 @@ PRODUCT_PACKAGES += \
 
 # Enable framework sleep behavior for the gpio-keys SW_LID input.
 PRODUCT_PACKAGES += LidOverlay
+PRODUCT_PACKAGES += AudioVolumeOverlay
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
@@ -645,7 +646,7 @@ include $(LOCAL_PATH)/audio-tuning/audio-tuning.mk
 
 # R4.8: the stock ZUI15 HAL loads only /vendor/etc/mixer_paths.xml.
 # Select the installed variant at BUILD time:
-#   TB_AUDIO_MIXER_VARIANT=asp  (default) mixer_paths_asp_chfix.xml
+#   TB_AUDIO_MIXER_VARIANT=dsp  (default) mixer_paths_dsp.xml
 #     (PCM Source=ASP, SPK2/SPK3 slots swapped 1/0; byte-identical to
 #      the former vendor-tree ASP file, SHA-256 051eeaba...)
 #   TB_AUDIO_MIXER_VARIANT=dsp            mixer_paths_dsp.xml
@@ -654,7 +655,7 @@ include $(LOCAL_PATH)/audio-tuning/audio-tuning.mk
 # Enable from the command line, e.g. `TB_AUDIO_MIXER_VARIANT=dsp m bacon`
 # (product makefiles run before BoardConfig.mk, so the ?= default must
 # live here, same convention as BOARD_AUDIO_* in audio-tuning.mk).
-TB_AUDIO_MIXER_VARIANT ?= asp
+TB_AUDIO_MIXER_VARIANT ?= dsp
 ifeq ($(TB_AUDIO_MIXER_VARIANT),dsp)
 TB_AUDIO_MIXER_FILE := $(LOCAL_PATH)/audio-tuning/mixer_paths_dsp.xml
 else ifeq ($(TB_AUDIO_MIXER_VARIANT),asp)

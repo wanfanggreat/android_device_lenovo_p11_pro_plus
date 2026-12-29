@@ -187,3 +187,7 @@ use.voice.path.for.pcm.voip=true
 vendor.bluetooth.soc=hastings
 vendor.media.omx=1
 vendor.mm.enable.qcom_parser=16776959
+
+# Stock ZUI 15.0.485 15-step volume scale
+ro.config.system_vol_steps=15
+ro.config.alarm_vol_steps=15

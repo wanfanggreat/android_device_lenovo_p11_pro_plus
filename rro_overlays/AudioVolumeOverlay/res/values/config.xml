@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Stock ZUI 15.0.485 AudioService MAX_STREAM_VOLUME & ZUI_DEFAULT_STREAM_VOLUME -->
+    <integer name="config_audio_notif_vol_steps">15</integer>
+    <integer name="config_audio_ring_vol_steps">15</integer>
+    <integer name="config_audio_notif_vol_default">8</integer>
+    <integer name="config_audio_ring_vol_default">10</integer>
+</resources>

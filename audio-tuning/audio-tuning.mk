@@ -56,7 +56,7 @@
 # The stock curve was tuned against the stock DSP chain: pair it with
 # the DSP test path (TB_AUDIO_MIXER_VARIANT=dsp), not with ASP.
 
-BOARD_AUDIO_STOCK_VOLUME_CURVE ?= false
+BOARD_AUDIO_STOCK_VOLUME_CURVE ?= true
 
 # Mixer: NO install here (see Installation model above).  The ASP
 # channel fix (SPK2/SPK3 slot swap) is carried by
