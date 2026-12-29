@@ -4,18 +4,22 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-
-    <!--
-      F3 minimal fix. Read by ApConfigUtil.isWpa3SaeSupported() through
-      WifiContext.createPackageContext("com.android.wifi.resources"), and it
-      gates SOFTAP_FEATURE_WPA3_SAE in updateCapabilityFromResource(). Without
-      the bit, SoftApManager rejects WPA3-SAE / WPA3-SAE-transition in
-      checkSupportAllConfiguration() before hostapd is ever started.
-
-      Deliberately not changed here (separate root causes, one change per
-      flash): config_wifi5ghzSupport, config_wifiSoftapIeee80211axSupported,
-      config_wifi_softap_acs_supported, config_wifiSoftapOweSupported.
-    -->
+    <!-- Stock ZUI 15.0.485 WifiResCommon_Sys + WifiResTarget (QCA6390 2.4/5GHz Wi-Fi 6) -->
+    <bool name="config_wifi5ghzSupport">true</bool>
     <bool name="config_wifi_softap_sae_supported">true</bool>
-
+    <bool name="config_wifi_softap_acs_supported">true</bool>
+    <bool name="config_wifiSoftapAcsIncludeDfs">true</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">true</bool>
+    <bool name="config_wifiSoftapIeee80211axSupported">true</bool>
+    <bool name="config_wifiSoftapHeSuBeamformerSupported">true</bool>
+    <bool name="config_wifiSoftapHeSuBeamformeeSupported">true</bool>
+    <bool name="config_wifiSoftapOweSupported">true</bool>
+    <bool name="config_wifiSoftapOweTransitionSupported">true</bool>
+    <bool name="config_wifi_background_scan_support">true</bool>
+    <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
+    <bool name="config_wifi_p2p_mac_randomization_supported">true</bool>
+    <bool name="config_wifiDriverSupportedNl80211RegChangedEvent">true</bool>
+    <bool name="config_wifiAllowMultipleNetworksOnSameAwareNdi">true</bool>
+    <bool name="config_wifiMultiStaRestrictedConcurrencyEnabled">true</bool>
+    <integer name="config_wifiHardwareSoftapMaxClientCount">32</integer>
 </resources>

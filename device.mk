@@ -15,6 +15,15 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/usr/idc/goodix_ts.idc:$(TARGET_COPY_OUT_SYSTEM)/usr/idc/goodix_ts.idc \
     $(LOCAL_PATH)/usr/idc/goodix_ts_pen.idc:$(TARGET_COPY_OUT_SYSTEM)/usr/idc/goodix_ts_pen.idc
 
+# 联想原装键盘坞外设识别与按键映射（17EF:610B / 6127 / 613D，映射为标准 AOSP 键码）
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/usr/idc/Vendor_17ef_Product_610b.idc:$(TARGET_COPY_OUT_SYSTEM)/usr/idc/Vendor_17ef_Product_610b.idc \
+    $(LOCAL_PATH)/usr/idc/Vendor_17ef_Product_6127.idc:$(TARGET_COPY_OUT_SYSTEM)/usr/idc/Vendor_17ef_Product_6127.idc \
+    $(LOCAL_PATH)/usr/idc/Vendor_17ef_Product_613d.idc:$(TARGET_COPY_OUT_SYSTEM)/usr/idc/Vendor_17ef_Product_613d.idc \
+    $(LOCAL_PATH)/usr/keylayout/Vendor_17ef_Product_610b.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/Vendor_17ef_Product_610b.kl \
+    $(LOCAL_PATH)/usr/keylayout/Vendor_17ef_Product_6127.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/Vendor_17ef_Product_6127.kl \
+    $(LOCAL_PATH)/usr/keylayout/Vendor_17ef_Product_613d.kl:$(TARGET_COPY_OUT_SYSTEM)/usr/keylayout/Vendor_17ef_Product_613d.kl
+
 # A/B
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
 

@@ -135,4 +135,26 @@
       build. The original framework patch 0020 is historical and must not be
       used with the device RRO.
     -->
+    <!--
+      Stock ZUI 15.0.485 battery thermal protection & Bluetooth power profile
+      (from stock framework-res.apk & FrameworksResTarget.apk).
+    -->
+    <integer name="config_shutdownBatteryTemperature">590</integer>
+    <integer name="config_bluetooth_idle_cur_ma">6</integer>
+    <integer name="config_bluetooth_rx_cur_ma">28</integer>
+    <integer name="config_bluetooth_tx_cur_ma">36</integer>
+    <integer name="config_bluetooth_operating_voltage_mv">3700</integer>
+
+    <!--
+      Display color modes matching RM69380/RM692E6 QDCM RenderIntents
+      (0=standard, 256=vivid, 257=natural) plus Boosted (1) and Saturated/Native (2).
+      Paired with overlay/packages/apps/Settings/res/values/color_modes.xml.
+    -->
+    <integer-array name="config_availableColorModes" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>256</item>
+        <item>257</item>
+    </integer-array>
 </resources>
