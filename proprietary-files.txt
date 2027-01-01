@@ -712,6 +712,7 @@ vendor/lib64/libsdedrm.so
 vendor/lib64/libsdm-color.so
 vendor/lib64/libsdm-diag.so
 vendor/lib64/libsdm-disp-vndapis.so
+# libsdmextension.so: Xiaomi sm8250-common (munch/alioth) blob, sha256 b7bb14f2f00e50d686a59de8cf6f658d0b4df4a50ccffa7590a93c0d59bec64f, TheMuppets proprietary_vendor_xiaomi_sm8250-common lineage-24.0 (see commit msg)
 vendor/lib64/libsdmextension.so
 vendor/lib64/libsdmutils.so
 vendor/lib64/libtinyxml2_1.so
