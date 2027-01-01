@@ -4,3 +4,11 @@ allow system_app vendor_sysfs_battery_supply:file { open };
 allow system_app vendor_sysfs_battery_supply:file { getattr };
 
 r_dir_file(system_app, vendor_sysfs_battery_supply)
+
+# LenovoHbmService (P11Parts, platform-signed priv-app) runs in the
+# system_app domain and writes the panel HBM node. Mirror of the
+# system_server rule in system_server.te (the framework controller's
+# access); DAC is already root:system 0660 and system_app runs as the
+# system uid. vendor_sysfs_* is a dedicated sysfs_type, so this does not
+# touch the generic sysfs type covered by appdomain neverallows.
+allow system_app vendor_sysfs_highlight:file { getattr w_file_perms };

@@ -375,6 +375,15 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     DolbySettings
 
+# P11Parts：设备专属强光增亮后台服务 + QS 磁贴（源码模块见 p11parts，
+# 平台签名 priv-app，行为规格为 frameworks/base 60e85136 的
+# LenovoHbmController）。读写同一设置键 zui_screen_enhance_enabled
+# （Global 为磁贴/服务规格表，System 为现有设置开关镜像，见模块内
+# HbmState）；privapp 白名单见模块内 privapp-permissions-*.xml，
+# 经其 Android.bp 的 required 引入。
+PRODUCT_PACKAGES += \
+    P11Parts
+
 PRODUCT_COPY_FILES += \
     frameworks/av/media/libstagefright/data/media_codecs_google_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_audio.xml \
     frameworks/av/media/libstagefright/data/media_codecs_google_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2.xml \

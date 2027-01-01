@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+     P11Parts writes zui_screen_enhance_enabled in Settings.Global (tile,
+     and the service evaluation reads the same key) and mirrors it in
+     Settings.System for the existing Settings switch
+     (SystemSettingSwitchPreference in auto_brightness_detail.xml).
+     SettingsProvider enforces WRITE_SECURE_SETTINGS for Global mutations
+     and accepts it for System mutations, so this platform-signed priv-app
+     needs exactly that allowlist entry (same precedent as
+     DolbySettings in this device tree; no sharedUserId is used).
+-->
+<permissions>
+    <privapp-permissions package="org.lineageos.p11parts">
+        <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
+    </privapp-permissions>
+</permissions>

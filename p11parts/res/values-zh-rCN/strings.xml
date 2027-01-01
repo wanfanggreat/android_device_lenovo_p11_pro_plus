@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">P11 Parts</string>
+    <string name="tile_label">强光增亮</string>
+    <string name="tile_subtitle_on">开</string>
+    <string name="tile_subtitle_off">关</string>
+    <string name="tile_state_unavailable">不可用</string>
+</resources>
