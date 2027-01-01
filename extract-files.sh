@@ -57,6 +57,13 @@ function blob_fixup() {
     case "${1}" in
         vendor/lib64/libvendor.goodix.hardware.biometrics.fingerprint@2.1.so)
             "${PATCHELF}" --replace-needed "libhidlbase.so" "libhidlbase-v32.so" "${2}"
+            # Stock Goodix blob references legacy gBnConstructorMap;
+            # libhidlbase_shim provides it. Use DT_NEEDED (not
+            # LD_PRELOAD, which AT_SECURE/secureexec strips) and guard
+            # --add-needed, which is not idempotent (see libwvhidl).
+            if ! "${PATCHELF}" --print-needed "${2}" | grep -qx 'libhidlbase_shim.so'; then
+                "${PATCHELF}" --add-needed 'libhidlbase_shim.so' "${2}"
+            fi
             ;;
         vendor/lib64/libwvhidl.so)
             # Stock blob needs CBS_init (old libcrypto); LOS24 does not
