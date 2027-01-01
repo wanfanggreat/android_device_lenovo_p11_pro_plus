@@ -5,4 +5,4 @@ ro.carrier.name          u:object_r:exported_default_prop:s0
 ro.product.marketname    u:object_r:build_prop:s0
 ro.product.mod_device    u:object_r:build_prop:s0
 ro.audio.gsensor_rotation  u:object_r:audio_config_prop:s0 exact bool
-bluetooth.a2dp.source.lhdcv5_priority.config    bluetooth_config_prop:s0
+bluetooth.a2dp.source.lhdcv5_priority.config    u:object_r:bluetooth_config_prop:s0 exact int
