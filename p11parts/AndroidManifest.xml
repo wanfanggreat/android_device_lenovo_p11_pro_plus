@@ -33,6 +33,10 @@
             android:exported="false"/>
 
         <service
+            android:name=".RotationAudioForwarder"
+            android:exported="false"/>
+
+        <service
             android:name=".LenovoHbmTileService"
             android:exported="true"
             android:icon="@drawable/ic_sunlight_tile"
