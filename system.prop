@@ -4,6 +4,7 @@ av.offload.enable=true
 bt.aptx.enable=1
 bt.enable.inbandring=true
 bt.max.hfpclient.connections=1
+bluetooth.a2dp.source.lhdcv5_priority.config=-1000
 config.disable_rtt=true
 debug.atrace.tags.enableflags=0
 debug.hwui.skia_atrace_enabled=false
