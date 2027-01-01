@@ -369,13 +369,13 @@ PRODUCT_PACKAGES += \
     libjsoncpp.vendor \
     libcodec2_soft_common.vendor
 
-# DolbySettings：设备专属杜比控制页 + QS 磁贴（源码模块见
-# dolby/DolbySettings，平台签名 priv-app）。仅读写原厂设置键
-# （dlb_dap_state/dlb_dap_profile），由 daxService 应用，不自创
-# AudioEffect；privapp 白名单见模块内 privapp-permissions-*.xml，
-# 经其 Android.bp 的 required 引入。
+# LunarisDolby：开源 DolbyManager（Synkaeon-Devices/
+# packages_apps_LunarisDolby cnb @3a9b8e6f8cde6f5181932afa3bfb212f8bdc6549，
+# 源码见 dolby/LunarisDolby，平台签名 system_ext priv-app，
+# persistent）。走标准 AudioEffect，替代原 DolbySettings 与原厂
+# daxService；profile 已裁至本机 dax-default.xml 的 0-3 定义。
 PRODUCT_PACKAGES += \
-    DolbySettings
+    LunarisDolby
 
 # P11Parts：设备专属强光增亮后台服务 + QS 磁贴（源码模块见 p11parts，
 # 平台签名 priv-app，行为规格为 frameworks/base 60e85136 的
