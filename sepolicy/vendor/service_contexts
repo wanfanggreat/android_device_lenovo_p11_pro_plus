@@ -1,1 +1,5 @@
 # NFC service context is defined by QCOM qva vendor/common.
+
+# Dolby Codec2 (cnb 服务注册 default9；default/default1/default2/software
+# 已在 system/sepolicy/private/service_contexts 中定义)
+android.hardware.media.c2.IComponentStore/default9                   u:object_r:hal_codec2_service:s0

@@ -508,4 +508,12 @@
             <instance>qti.ims.connectionmanagerservice</instance>
         </interface>
     </hal>
+    <hal format="aidl" optional="true">
+        <name>android.hardware.media.c2</name>
+        <version>1</version>
+        <interface>
+            <name>IComponentStore</name>
+            <instance>default9</instance>
+        </interface>
+    </hal>
 </compatibility-matrix>

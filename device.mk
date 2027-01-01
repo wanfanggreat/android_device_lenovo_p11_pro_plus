@@ -354,10 +354,12 @@ PRODUCT_PACKAGES += \
 # Media
 # libjsoncpp.vendor：vendor.qti.media.c2@1.0-service 经 libqcodec2_platform.so
 # 依赖 libjsoncpp.so，缺库时 Codec2 HAL 无法启动；ssgtzd 也依赖它。
-# vendor.dolby.media.c2-service：用本树源码重建的 Dolby Codec2 入口，替代
-# 原厂预编译二进制（后者按 Android 13 的 264 B 内联分配，与本树 288 B 的
-# utils::ComponentStore 不兼容）。安装路径仍为
-# /vendor/bin/hw/vendor.dolby.media.c2@1.0-service。
+# Dolby Codec2 服务二进制改由 cnb 预编译子集提供（见
+# proprietary-files.txt，安装于 /vendor/bin/hw/
+# vendor.dolby.media.c2-default-service-dax）；libcodec2_soft_common.vendor
+# 由本树构建（frameworks/av libcodec2_soft_common，vendor_available），
+# 替代原厂 libcodec2_soft_common.so blob，避免旧 AHandler 对象来源残留。
+# dolby-c2/ 重建模块保留在树内但不再打包（孤儿目录）。
 PRODUCT_PACKAGES += \
     libavservices_minijail \
     libavservices_minijail.vendor \
@@ -365,7 +367,7 @@ PRODUCT_PACKAGES += \
     libcodec2_hidl@1.0.vendor \
     libcodec2_vndk.vendor \
     libjsoncpp.vendor \
-    vendor.dolby.media.c2-service
+    libcodec2_soft_common.vendor
 
 # DolbySettings：设备专属杜比控制页 + QS 磁贴（源码模块见
 # dolby/DolbySettings，平台签名 priv-app）。仅读写原厂设置键

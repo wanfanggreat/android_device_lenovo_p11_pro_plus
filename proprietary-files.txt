@@ -1202,19 +1202,22 @@ lib64/libdolbyottcontrol.so
 lib64/vendor.dolby.hardware.dms@2.0.so
 lib/libdolbyottcontrol.so
 vendor/bin/hw/vendor.dolby.hardware.dms@2.0-service
-# vendor/bin/hw/vendor.dolby.media.c2@1.0-service
-#   ↑ 不打包原厂预编译入口。它按 Android 13 头文件内联 new
-#     utils::ComponentStore（0x108 = 264 B），而本树该类为 0x120（288 B），
-#     RefBase 位于 +0x110，对象尾部落在分配之外 → 每次 sp<> 引用计数都在
-#     mRefs（+0x118）上读越界，c2.dolby.* 创建即崩（E3-P1 根因）。
-#     由 device/lenovo/p11_pro_plus/dolby-c2 用本树源码重建同路径二进制，
-#     经 PRODUCT_PACKAGES 安装；V1_0 接口、default1 实例名、rc、VINTF 与
-#     mediacodec_exec 标签保持不变。原厂 libcodec2_store_dolby.so 仍保留。
+# Dolby Codec2 服务改用 Synkaeon-Devices/hardware_dolby (cnb) 的预编译
+# 子集（cnb @ a14c36705b38aeacb527e1b4d4c5dd72d6b15f91）：该服务二进制已按
+# A17 的 ComponentStore 大小修补（AIDL 0x160 / HIDL 0x120），注册
+# IComponentStore/default9。store/ddpdec/ac4dec/deccfg/dapparamstorage
+# 条目路径不变、实体换 cnb 版（64 位；cnb 无 32 位对应文件，故删 32 位
+# libdapparamstorage 条目）；新增 libdmshal.so 与
+# vendor.dolby.dms-V1-ndk.so 两个 DT_NEEDED 硬依赖。原厂
+# libcodec2_soft_common.so 条目已删，改由本树构建的
+# libcodec2_soft_common.vendor 提供；dolby-c2/ 重建模块保留在树内但
+# 不再打包（孤儿目录）。
+vendor/bin/hw/vendor.dolby.media.c2-default-service-dax
 vendor/etc/dolby/dax-default.xml
 vendor/etc/init/vendor.dolby.hardware.dms@2.0-service.rc
-vendor/etc/init/vendor.dolby.media.c2@1.0-service.rc
+vendor/etc/init/vendor.dolby.media.c2-default-service-dax.rc
 vendor/etc/vintf/manifest/vendor.dolby.hardware.dms.xml
-vendor/etc/vintf/manifest/vendor.dolby.media.c2@1.0-service.xml
+vendor/etc/vintf/manifest/vendor.dolby.media.c2-default-service-dax.xml
 vendor/lib64/libcodec2_store_dolby.so
 vendor/lib64/libdapparamstorage.so
 vendor/lib64/libdeccfg.so
@@ -1222,9 +1225,10 @@ vendor/lib64/libdlbdsservice.so
 # libdlbpreg.so：libswdap.so/libdlbvol.so 的 DT_NEEDED，缺失时两库 dlopen
 # 失败、dap/dlb_* effect 无法注册（原厂 32/64 位 blob）。
 vendor/lib64/libdlbpreg.so
+vendor/lib64/libdmshal.so
+vendor/lib64/vendor.dolby.dms-V1-ndk.so
 vendor/lib64/vendor.dolby.hardware.dms@2.0-impl.so
 vendor/lib64/vendor.dolby.hardware.dms@2.0.so
-vendor/lib/libdapparamstorage.so
 vendor/lib/libdlbpreg.so
 vendor/lib/vendor.dolby.hardware.dms@2.0.so
 # daxService：原厂 APK（targetSdk 33、Lenovo 签名、无 sharedUserId）。
@@ -2194,7 +2198,6 @@ vendor/lib64/libcirrusspkrprot.so
 vendor/lib64/libcneoplookup.so
 vendor/lib64/libcneqmiutils.so
 vendor/lib64/libcodec2_soft_ac4dec.so
-vendor/lib64/libcodec2_soft_common.so
 vendor/lib64/libcodec2_soft_ddpdec.so
 vendor/lib64/libcomprcapture.so
 vendor/lib64/libc++_shared.so
