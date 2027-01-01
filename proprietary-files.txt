@@ -1948,7 +1948,6 @@ vendor/bin/diag_mdlog
 vendor/bin/diag_mdlog_system
 vendor/bin/diag_socket_log
 vendor/bin/diag_uart_log
-vendor/bin/dumpsys
 vendor/bin/e_loop
 vendor/bin/f2player
 vendor/bin/factoryAta
@@ -2560,7 +2559,6 @@ vendor/lib64/soundfx/libswvqe.so
 #   再用 dlsym 取 sensorsHalGetSubHal 拿到 SubHal（详见 HalProxy.cpp:510）。
 # sscrpcd 是 sensor registry 配置守护进程，rc 里 class early_hal + shutdown critical；
 # sensors.qti 提供 sensors QMI（QRTR）服务端，即相机 NCS 所等待的那一个。
-vendor/bin/hw/android.hardware.sensors@2.0-service.multihal
 vendor/bin/hw/vendor.qti.hardware.sensorscalibrate@1.0-service
 vendor/bin/sensors.qti
 vendor/bin/sscrpcd

@@ -535,35 +535,44 @@ PRODUCT_COPY_FILES += \
 # android.hardware.sensors@1.0.vendor / android.frameworks.sensorservice@1.0.vendor：
 # libFactoryHALCommon.so 与 slim_daemon 依赖这两个 HIDL 接口库。
 # android.hardware.sensors@2.0/@2.1.vendor 与 @2.0-ScopedWakelock.vendor、libpower.vendor：
-# android.hardware.sensors@2.0-service.multihal（高通 SSC 传感器 HAL，本次随 SSC 栈一并打包）
-# 的 DT_NEEDED 直接列出这四个库。它们只存在于 /system（A14 无 VNDK 目录，
+# 源码版 android.hardware.sensors@2.0-service.multihal 壳的 shared_libs
+# 直接列出这四个库。它们只存在于 /system（A14 无 VNDK 目录，
 # vendor 命名空间看不到），因此必须用 .vendor 变体打进 vendor 镜像，
 # 否则 multihal 会 CANNOT LINK 立即退出，sensorservice 收不到任何传感器。
+# 方案 A（2027-01-02 收敛）：multihal 壳改用源码构建（自带同名 rc 与 vintf
+# fragment，装到同一 /vendor/etc/init/android.hardware.sensors@2.0-service-multihal.rc），
+# 不再用原厂壳 blob；sub-HAL 本体仍为原厂 sensors.ssc.so，按 hals.conf 加载。
+# 原厂壳引用已删除的 legacy WriteStringToFd(std::string, borrowed_fd) 符号，
+# 故连带删除 system/libbase 的本地 ABI 补丁；源码版 dumpsys_vendor 已在产品链
+# 默认打到同一 /vendor/bin/dumpsys，故原厂 dumpsys blob 一并删除。
 PRODUCT_PACKAGES += \
     android.frameworks.sensorservice@1.0.vendor \
     android.hardware.sensors@1.0.vendor \
     android.hardware.sensors@2.0.vendor \
     android.hardware.sensors@2.1.vendor \
     android.hardware.sensors@2.0-ScopedWakelock.vendor \
+    android.hardware.sensors@2.0-service.multihal \
     libpower.vendor
 
 # Sensors (Qualcomm SSC / SLPI) 的 init rc。
 # 整个 SSC 栈此前未打包（见 proprietary-files.txt 末段），rc 自然也缺失，
 # 因此没有任何进程被 init 拉起 —— 这是 sensors 完全不可用、
 # 并连带导致 camera provider 周期性重启的直接原因之一。
-# 以下 5 个 rc 与 /mnt/vstock/etc/init/ 下的原厂文件逐字节相同
+# 以下 4 个 rc 与 /mnt/vstock/etc/init/ 下的原厂文件逐字节相同
 # （已 diff 验证），已放入本设备树 rootdir/etc/，
 # 故按 GNSS rc 的同一方式用 PRODUCT_COPY_FILES 安装。
-# host_init_verifier 预检通过（5/5 exit=0）。
+# multihal rc 改由源码 android.hardware.sensors@2.0-service.multihal 模块自带
+# （init_rc: android.hardware.sensors@2.0-service-multihal.rc，装同一
+# /vendor/etc/init/ 路径），不再用 PRODUCT_COPY_FILES 拷贝原厂 rc。
+# host_init_verifier 预检通过（此前 5/5 exit=0）。
 #   vendor.sensors.sscrpcd.rc : service vendor.sensors /vendor/bin/sscrpcd sensorspd
 #                               class early_hal, user system, group system wakelock
 #   vendor.sensors.qti.rc     : service vendor.sensors.qti + vendor-sensor-sh
 #   init.vendor.sensors.rc    : on early-boot 写 /sys/kernel/boot_slpi/boot 1，
 #                               并 chown /mnt/vendor/persist/sensors/*
-#   ...-service-multihal.rc   : service vendor.sensors-hal-2-0-multihal, class hal
+#   ...-service-multihal.rc   : service vendor.sensors-hal-2-0-multihal, class hal（源码模块自带）
 #   ...sensorscalibrate...rc  : service sensorscal-hal-1-0, class hal
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/android.hardware.sensors@2.0-service-multihal.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.sensors@2.0-service-multihal.rc \
     $(LOCAL_PATH)/rootdir/etc/init.vendor.sensors.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.vendor.sensors.rc \
     $(LOCAL_PATH)/rootdir/etc/vendor.qti.hardware.sensorscalibrate@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.qti.hardware.sensorscalibrate@1.0-service.rc \
     $(LOCAL_PATH)/rootdir/etc/vendor.sensors.qti.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.sensors.qti.rc \
