@@ -2201,7 +2201,6 @@ vendor/lib64/libc++_shared.so
 vendor/lib64/libcvpcpuRev_skel.so
 vendor/lib64/libdiagjni.so
 vendor/lib64/libdisp-aba.so
-vendor/lib64/libdpps.so
 vendor/lib64/libdrmtime.so
 vendor/lib64/libeepromcutter.so
 vendor/lib64/libembmsservice.so
