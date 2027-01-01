@@ -1,0 +1,4 @@
+values: [{
+    name: "RELEASE_ACONFIG_VALUE_SETS"
+    value: "//device/lenovo/p11_pro_plus:aconfig_value_set-p11_pro_plus-cp2a"
+}]

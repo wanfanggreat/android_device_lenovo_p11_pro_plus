@@ -156,7 +156,6 @@ ro.hwui.text_small_cache_width=1024
 ro.hwui.texture_cache_flushrate=0.4
 ro.hwui.texture_cache_size=72
 ro.kernel.qemu.gles=0
-ro.launcher.blur.appLaunch=0
 ro.lenovo.pen.event.name=goodix_ts,pen
 ro.lenovo.region=prc
 ro.lenovo.servicenum=400-990-8888

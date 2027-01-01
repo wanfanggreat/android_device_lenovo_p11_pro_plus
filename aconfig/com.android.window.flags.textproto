@@ -1,0 +1,27 @@
+flag_value {
+    package: "com.android.window.flags"
+    name: "enable_split_dismiss_animation_v2"
+    state: ENABLED
+    permission: READ_ONLY
+}
+
+flag_value {
+    package: "com.android.window.flags"
+    name: "enable_freeform_box_shadows_v2"
+    state: ENABLED
+    permission: READ_ONLY
+}
+
+flag_value {
+    package: "com.android.window.flags"
+    name: "enable_stepped_cascading"
+    state: ENABLED
+    permission: READ_ONLY
+}
+
+flag_value {
+    package: "com.android.window.flags"
+    name: "enable_consolidated_window_options"
+    state: ENABLED
+    permission: READ_ONLY
+}

@@ -4,6 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Cross-window blur and product-scoped cp2a feature flags.
+PRODUCT_VENDOR_PROPERTIES += ro.surface_flinger.supports_background_blur=1
+PRODUCT_RELEASE_CONFIG_MAPS += device/lenovo/p11_pro_plus/aconfig/release/release_config_map.textproto
+
 # Resource overlays（功能适配走 overlay，不动 frameworks/base 源文件）
 DEVICE_PACKAGE_OVERLAYS += device/lenovo/p11_pro_plus/overlay
 

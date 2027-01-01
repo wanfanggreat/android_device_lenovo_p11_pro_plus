@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+
+aconfig_value_set {
+    name: "aconfig_value_set-p11_pro_plus-cp2a",
+    values: [
+        "p11_pro_plus-cp2a-com.android.systemui",
+        "p11_pro_plus-cp2a-com.android.launcher3",
+        "p11_pro_plus-cp2a-com.android.window.flags",
+        "p11_pro_plus-cp2a-com.android.wm.shell",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+aconfig_values {
+    name: "p11_pro_plus-cp2a-com.android.systemui",
+    package: "com.android.systemui",
+    srcs: ["com.android.systemui.textproto"],
+}
+
+aconfig_values {
+    name: "p11_pro_plus-cp2a-com.android.launcher3",
+    package: "com.android.launcher3",
+    srcs: ["com.android.launcher3.textproto"],
+}
+
+aconfig_values {
+    name: "p11_pro_plus-cp2a-com.android.window.flags",
+    package: "com.android.window.flags",
+    srcs: ["com.android.window.flags.textproto"],
+}
+
+aconfig_values {
+    name: "p11_pro_plus-cp2a-com.android.wm.shell",
+    package: "com.android.wm.shell",
+    srcs: ["com.android.wm.shell.textproto"],
+}

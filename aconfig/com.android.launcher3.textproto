@@ -1,0 +1,20 @@
+flag_value {
+    package: "com.android.launcher3"
+    name: "blur_on_more_surfaces"
+    state: ENABLED
+    permission: READ_ONLY
+}
+
+flag_value {
+    package: "com.android.launcher3"
+    name: "enable_swipe_up_magnetic_detach"
+    state: ENABLED
+    permission: READ_ONLY
+}
+
+flag_value {
+    package: "com.android.launcher3"
+    name: "expandable_long_press_menu"
+    state: ENABLED
+    permission: READ_ONLY
+}
