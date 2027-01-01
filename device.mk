@@ -13,6 +13,9 @@ DEVICE_PACKAGE_OVERLAYS += device/lenovo/p11_pro_plus/overlay
 
 # ION：4.19 内核只有 legacy /dev/ion，没有 dmabuf heap
 $(call soong_config_set_bool,libion,legacy_impl,true)
+# 4.19 kernel has no UFS_BSG; build upstream bootctrl libgptutils without the
+# BSG framework so SetActiveBootSlot uses the legacy UFS_IOCTL_QUERY path.
+$(call soong_config_set_bool,QTI_GPT_UTILS,USE_BSG_FRAMEWORK,false)
 
 # 触摸/手写笔方向补偿：显示面板安装了 270°
 PRODUCT_COPY_FILES += \
