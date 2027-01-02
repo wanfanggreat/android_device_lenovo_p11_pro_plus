@@ -168,15 +168,11 @@ BOARD_FLASH_BLOCK_SIZE := 262144 # (BOARD_KERNEL_PAGESIZE * 64)
 BOARD_BOOTIMAGE_PARTITION_SIZE := 100663296
 BOARD_DTBOIMG_PARTITION_SIZE := 25165824
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 104857600
-# vendor_a occupies 1,734,688 sectors (888,160,256 bytes) in super.  Pin the
-# image to the same size so fastboot does not shrink vendor_a on flash; a
-# shorter image makes fastboot's logical resize path rewrite the partition.
-BOARD_VENDORIMAGE_PARTITION_SIZE := 888160256
-# The validated P2-C1 vendor image uses a compact inode table (3,360 inodes
-# for ~3,250 files).  Without this the default ~53k inodes consume about 12 MB
-# of data blocks and e2fsdroid runs out of space inside the 888,160,256-byte
-# partition.  Keep the small table; the content still fits with headroom.
-BOARD_VENDORIMAGE_EXTFS_INODE_COUNT := 3600
+# vendor and odm are EROFS images with dynamic partition sizing: neither
+# BOARD_VENDORIMAGE_PARTITION_SIZE nor BOARD_ODMIMAGE_PARTITION_SIZE is
+# pinned, so build_image.py sizes each image from its compressed output
+# (+0.3% margin) under use_dynamic_partition_size=true.  The former vendor
+# pin (888160256 bytes) and compact ext4 inode table no longer apply.
 # system, system_ext and product use the official LineageOS dynamic
 # partition reserved-size policy (vendor/lineage/config/BoardConfigReservedSize.mk),
 # so an optional MindTheGapps package can be installed after the ROM.
@@ -186,7 +182,8 @@ BOARD_VENDORIMAGE_EXTFS_INODE_COUNT := 3600
 # leave no headroom for GApps.  With PRODUCT_VIRTUAL_AB_OTA=true the policy
 # reserves 1,188,036,608 bytes for product, 94,371,840 bytes for system and
 # 94,371,840 bytes for system_ext, with automatic inode tables (-1).
-# vendor and odm keep their existing size/fs configuration.
+# vendor/odm: EROFS, dynamic size, no reserved size (a reserved size would
+# only add dead space on top of the compressed EROFS image).
 BOARD_USES_METADATA_PARTITION := true
 BOARD_SUPER_PARTITION_SIZE := 8589934592
 BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
@@ -199,9 +196,9 @@ BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := \
 BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 8585740288
 # Partitions - reserved size (official LineageOS dynamic-partition defaults)
 -include vendor/lineage/config/BoardConfigReservedSize.mk
-BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
 TARGET_COPY_OUT_SYSTEM := system

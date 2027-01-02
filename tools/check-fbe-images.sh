@@ -5,8 +5,9 @@
 #   MODE=build  (default)
 #       Validate a new complete image set. vendor, boot first-stage and
 #       recovery fstab must all match the device tree; the vendor image must
-#       have the target logical size (sparse-aware), AVB hashtree and a clean
-#       ext4 filesystem.
+#       have the target logical size (sparse-aware; only when
+#       EXPECTED_VENDOR_SIZE > 0), AVB hashtree and a clean filesystem
+#       (ext4 via e2fsck, or erofs via build_image's fsck.erofs).
 #   MODE=device
 #       Validate the known-good current flash set without reflashing boot.
 #       vendor and recovery must match pinned sha256 values and carry the FBE
@@ -24,7 +25,8 @@
 # Environment overrides:
 #   MODE=build|device
 #   PRODUCT_OUT, VENDOR_IMG, BOOT_IMG, RECOVERY_IMG, SYSTEM_IMG, FSTAB_SRC
-#   EXPECTED_VENDOR_SIZE (default 888160256; 0 skips the size check)
+#   EXPECTED_VENDOR_SIZE (default 0, which skips the size check; the
+#       former pinned ext4 vendor size was 888160256)
 #   CHECK_AVB=1, CHECK_FSCK=1, CHECK_VINTF=0
 #   RUNTIME=1, ADB=...
 #   PINNED_{VENDOR,BOOT,RECOVERY}_SHA256
@@ -41,7 +43,12 @@ BOOT_IMG=${BOOT_IMG:-$PRODUCT_OUT/boot.img}
 RECOVERY_IMG=${RECOVERY_IMG:-$PRODUCT_OUT/recovery.img}
 SYSTEM_IMG=${SYSTEM_IMG:-}
 FSTAB_SRC=${FSTAB_SRC:-$DEVICE_DIR/rootdir/etc/fstab.qcom}
-EXPECTED_VENDOR_SIZE=${EXPECTED_VENDOR_SIZE:-888160256}
+EXPECTED_VENDOR_SIZE=${EXPECTED_VENDOR_SIZE:-0}
+# Vendor filesystem type from BoardConfig.mk. EROFS vendor images cannot be
+# read with debugfs/e2fsck; those vendor checks fall back to the build
+# staging tree ($PRODUCT_OUT/vendor) below. Defaults to ext4.
+VENDOR_FS=$(sed -n 's/^BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE[[:space:]]*:=[[:space:]]*\([A-Za-z0-9]*\).*/\1/p' "$DEVICE_DIR/BoardConfig.mk" 2>/dev/null | head -n 1)
+[ -n "$VENDOR_FS" ] || VENDOR_FS=ext4
 CHECK_AVB=${CHECK_AVB:-1}
 CHECK_FSCK=${CHECK_FSCK:-1}
 CHECK_VINTF=${CHECK_VINTF:-0}
@@ -348,6 +355,7 @@ echo "== inputs =="
 echo "mode:     $MODE"
 echo "device tree fstab: $FSTAB_SRC"
 echo "vendor:   $VENDOR_IMG"
+echo "vendor fs: $VENDOR_FS"
 echo "boot:     $BOOT_IMG"
 echo "recovery: $RECOVERY_IMG"
 [ -n "$SYSTEM_IMG" ] && echo "system:   $SYSTEM_IMG"
@@ -393,38 +401,93 @@ echo
 echo "== vendor =="
 VRAW=$(expand_image "$VENDOR_IMG" "$WORK/vendor.raw") || { fail "cannot expand vendor image"; VRAW=""; }
 if [ -n "$VRAW" ]; then
-    debugfs -R "cat /etc/fstab.qcom" "$VRAW" >"$WORK/vendor.fstab" 2>/dev/null || true
-    check_fstab "vendor /etc/fstab.qcom" "$WORK/vendor.fstab"
-    check_vendor_avb "vendor" "$VRAW"
-    check_vendor_fsck "vendor" "$VRAW"
+    if [ "$VENDOR_FS" = erofs ]; then
+        # debugfs/e2fsck cannot read EROFS images. Keep the fs-agnostic AVB
+        # check, skip e2fsck (build_image already runs fsck.erofs), and
+        # verify fstab/manifest/binaries against the staging tree that
+        # mkfs.erofs was fed ($PRODUCT_OUT/vendor). Without a staging tree
+        # (e.g. MODE=device) the vendor-content checks are skipped.
+        echo "INFO: vendor FILE_SYSTEM_TYPE=erofs; debugfs/e2fsck skipped, using staging $PRODUCT_OUT/vendor"
+        check_vendor_avb "vendor" "$VRAW"
+        if [ "$CHECK_FSCK" = 1 ]; then
+            pass "vendor: e2fsck skipped for erofs (fsck.erofs runs in build_image)"
+        fi
+        if [ -d "$PRODUCT_OUT/vendor" ]; then
+            check_fstab "vendor /etc/fstab.qcom (staging)" "$PRODUCT_OUT/vendor/etc/fstab.qcom"
+            if ls "$PRODUCT_OUT/vendor/bin/hw" 2>/dev/null | grep -qi keymint; then
+                fail "vendor: keymint binary present in /bin/hw (staging)"
+            else
+                pass "vendor: no keymint binary in /bin/hw (staging)"
+            fi
+            if ls "$PRODUCT_OUT/vendor/apex" 2>/dev/null | grep -qi keymint; then
+                fail "vendor: keymint APEX present in /apex (staging)"
+            else
+                pass "vendor: no keymint APEX in /apex (staging)"
+            fi
+            VMAN=$(cat "$PRODUCT_OUT/vendor/etc/vintf/manifest.xml" 2>/dev/null; cat "$PRODUCT_OUT/vendor/etc/vintf/manifest/"*.xml 2>/dev/null)
+            check_manifest_absent "vendor" "$VMAN" \
+                'android.hardware.security.keymint' \
+                'android.hardware.security.secureclock' \
+                'android.hardware.security.sharedsecret' \
+                'IRemotelyProvisionedComponent'
+            if grep -q '@4.1::IKeymasterDevice/default' <<<"$VMAN"; then
+                pass "vendor: HIDL Keymaster 4.1/default declared"
+            else
+                fail "vendor: HIDL Keymaster 4.1/default missing"
+            fi
+            if grep -q '<name>android.hardware.power</name>' <<<"$VMAN" &&
+               grep -q 'IPower/default' <<<"$VMAN"; then
+                pass "vendor: AIDL Power/default declared"
+            else
+                fail "vendor: AIDL Power/default missing"
+            fi
+            if ls "$PRODUCT_OUT/vendor/bin/hw" 2>/dev/null | grep -q 'android.hardware.power-service-qti$'; then
+                pass "vendor: QTI AIDL Power HAL binary present"
+            else
+                fail "vendor: QTI AIDL Power HAL binary missing"
+            fi
+            if ls "$PRODUCT_OUT/vendor/bin/hw" 2>/dev/null | grep -q 'android.hardware.keymaster@4.1-service-qti$'; then
+                pass "vendor: HIDL Keymaster 4.1 service present"
+            else
+                fail "vendor: HIDL Keymaster 4.1 service missing"
+            fi
+        else
+            echo "INFO: vendor staging tree $PRODUCT_OUT/vendor missing; erofs vendor-content checks skipped"
+        fi
+    else
+        debugfs -R "cat /etc/fstab.qcom" "$VRAW" >"$WORK/vendor.fstab" 2>/dev/null || true
+        check_fstab "vendor /etc/fstab.qcom" "$WORK/vendor.fstab"
+        check_vendor_avb "vendor" "$VRAW"
+        check_vendor_fsck "vendor" "$VRAW"
 
-    check_keymint_binaries "vendor" "$VRAW" /bin/hw /apex
-    VMAN=$(scan_manifest_tree "$VRAW" "")
-    check_manifest_absent "vendor" "$VMAN" \
-        'android.hardware.security.keymint' \
-        'android.hardware.security.secureclock' \
-        'android.hardware.security.sharedsecret' \
-        'IRemotelyProvisionedComponent'
-    if grep -q '@4.1::IKeymasterDevice/default' <<<"$VMAN"; then
-        pass "vendor: HIDL Keymaster 4.1/default declared"
-    else
-        fail "vendor: HIDL Keymaster 4.1/default missing"
-    fi
-    if grep -q '<name>android.hardware.power</name>' <<<"$VMAN" &&
-       grep -q 'IPower/default' <<<"$VMAN"; then
-        pass "vendor: AIDL Power/default declared"
-    else
-        fail "vendor: AIDL Power/default missing"
-    fi
-    if debugfs -R "ls -l /bin/hw" "$VRAW" 2>/dev/null | grep -q 'android.hardware.power-service-qti$'; then
-        pass "vendor: QTI AIDL Power HAL binary present"
-    else
-        fail "vendor: QTI AIDL Power HAL binary missing"
-    fi
-    if debugfs -R "ls -l /bin/hw" "$VRAW" 2>/dev/null | grep -q 'android.hardware.keymaster@4.1-service-qti$'; then
-        pass "vendor: HIDL Keymaster 4.1 service present"
-    else
-        fail "vendor: HIDL Keymaster 4.1 service missing"
+        check_keymint_binaries "vendor" "$VRAW" /bin/hw /apex
+        VMAN=$(scan_manifest_tree "$VRAW" "")
+        check_manifest_absent "vendor" "$VMAN" \
+            'android.hardware.security.keymint' \
+            'android.hardware.security.secureclock' \
+            'android.hardware.security.sharedsecret' \
+            'IRemotelyProvisionedComponent'
+        if grep -q '@4.1::IKeymasterDevice/default' <<<"$VMAN"; then
+            pass "vendor: HIDL Keymaster 4.1/default declared"
+        else
+            fail "vendor: HIDL Keymaster 4.1/default missing"
+        fi
+        if grep -q '<name>android.hardware.power</name>' <<<"$VMAN" &&
+           grep -q 'IPower/default' <<<"$VMAN"; then
+            pass "vendor: AIDL Power/default declared"
+        else
+            fail "vendor: AIDL Power/default missing"
+        fi
+        if debugfs -R "ls -l /bin/hw" "$VRAW" 2>/dev/null | grep -q 'android.hardware.power-service-qti$'; then
+            pass "vendor: QTI AIDL Power HAL binary present"
+        else
+            fail "vendor: QTI AIDL Power HAL binary missing"
+        fi
+        if debugfs -R "ls -l /bin/hw" "$VRAW" 2>/dev/null | grep -q 'android.hardware.keymaster@4.1-service-qti$'; then
+            pass "vendor: HIDL Keymaster 4.1 service present"
+        else
+            fail "vendor: HIDL Keymaster 4.1 service missing"
+        fi
     fi
 fi
 
