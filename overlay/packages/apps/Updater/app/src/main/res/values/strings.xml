@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/wanfanggreat/android_device_lenovo_p11_pro_plus/j716f/cleanup-20270102/ota.json</string>
+</resources>
