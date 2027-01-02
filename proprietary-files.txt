@@ -1214,7 +1214,7 @@ vendor/bin/hw/vendor.dolby.hardware.dms@2.0-service
 # libdapparamstorage 例外：cnb 版首参 audio_devices_t 与原厂
 # libswdap.so/libdlbdsservice.so 的旧签名（unsigned int）不兼容，
 # 实体换回原厂版（64 位 94afd4c3…、32 位 02b1d052…，与原厂 Dolby 库
-# 成套）；32 位条目与 vendor.mk COPY 行待后续手动同步补回。
+# 成套）；32 位条目与 vendor.mk COPY 行已手动同步补回。
 vendor/bin/hw/vendor.dolby.media.c2-default-service-dax
 vendor/etc/dolby/dax-default.xml
 vendor/etc/init/vendor.dolby.hardware.dms@2.0-service.rc
@@ -1223,6 +1223,7 @@ vendor/etc/vintf/manifest/vendor.dolby.hardware.dms.xml
 vendor/etc/vintf/manifest/vendor.dolby.media.c2-default-service-dax.xml
 vendor/lib64/libcodec2_store_dolby.so
 vendor/lib64/libdapparamstorage.so
+vendor/lib/libdapparamstorage.so
 vendor/lib64/libdeccfg.so
 vendor/lib64/libdlbdsservice.so
 # libdlbpreg.so：libswdap.so/libdlbvol.so 的 DT_NEEDED，缺失时两库 dlopen
