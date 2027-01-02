@@ -360,11 +360,20 @@ PRODUCT_PACKAGES += \
 # 由本树构建（frameworks/av libcodec2_soft_common，vendor_available），
 # 替代原厂 libcodec2_soft_common.so blob，避免旧 AHandler 对象来源残留。
 # dolby-c2/ 重建模块保留在树内但不再打包（孤儿目录）。
+# cnb vendor.dolby.media.c2-default-service-dax DT_NEEDED
+# 还硬依赖 android.hardware.media.c2@1.2.so 与 libcodec2_hidl@1.2.so
+# （@1.0/@1.1 vendor 变体已在镜像；c2@1.2 仅在 /system、vendor
+# 命名空间不可见，libcodec2_hidl@1.2 两边皆无），缺库时服务链接
+# 失败反复重启。二者为本树 .vendor 变体（hidl_interface
+# android.hardware.media.c2@1.2；vendor_available 的
+# libcodec2_hidl@1.2），cnb 预编译 NEEDED 不被构建系统展开，故显式打包。
 PRODUCT_PACKAGES += \
     libavservices_minijail \
     libavservices_minijail.vendor \
     libavservices_minijail_vendor \
     libcodec2_hidl@1.0.vendor \
+    android.hardware.media.c2@1.2.vendor \
+    libcodec2_hidl@1.2.vendor \
     libcodec2_vndk.vendor \
     libjsoncpp.vendor \
     libcodec2_soft_common.vendor
