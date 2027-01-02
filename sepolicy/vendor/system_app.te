@@ -12,3 +12,7 @@ r_dir_file(system_app, vendor_sysfs_battery_supply)
 # system uid. vendor_sysfs_* is a dedicated sysfs_type, so this does not
 # touch the generic sysfs type covered by appdomain neverallows.
 allow system_app vendor_sysfs_highlight:file { getattr w_file_perms };
+
+# P11Parts RotationAudioForwarder runs in system_app and reads
+# ro.audio.gsensor_rotation (audio_config_prop).
+get_prop(system_app, audio_config_prop)
