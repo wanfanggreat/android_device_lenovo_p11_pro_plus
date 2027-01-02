@@ -1205,13 +1205,16 @@ vendor/bin/hw/vendor.dolby.hardware.dms@2.0-service
 # Dolby Codec2 服务改用 Synkaeon-Devices/hardware_dolby (cnb) 的预编译
 # 子集（cnb @ a14c36705b38aeacb527e1b4d4c5dd72d6b15f91）：该服务二进制已按
 # A17 的 ComponentStore 大小修补（AIDL 0x160 / HIDL 0x120），注册
-# IComponentStore/default9。store/ddpdec/ac4dec/deccfg/dapparamstorage
-# 条目路径不变、实体换 cnb 版（64 位；cnb 无 32 位对应文件，故删 32 位
-# libdapparamstorage 条目）；新增 libdmshal.so 与
+# IComponentStore/default9。store/ddpdec/ac4dec/deccfg 条目路径不变、
+# 实体换 cnb 版；新增 libdmshal.so 与
 # vendor.dolby.dms-V1-ndk.so 两个 DT_NEEDED 硬依赖。原厂
 # libcodec2_soft_common.so 条目已删，改由本树构建的
 # libcodec2_soft_common.vendor 提供；dolby-c2/ 重建模块保留在树内但
 # 不再打包（孤儿目录）。
+# libdapparamstorage 例外：cnb 版首参 audio_devices_t 与原厂
+# libswdap.so/libdlbdsservice.so 的旧签名（unsigned int）不兼容，
+# 实体换回原厂版（64 位 94afd4c3…、32 位 02b1d052…，与原厂 Dolby 库
+# 成套）；32 位条目与 vendor.mk COPY 行待后续手动同步补回。
 vendor/bin/hw/vendor.dolby.media.c2-default-service-dax
 vendor/etc/dolby/dax-default.xml
 vendor/etc/init/vendor.dolby.hardware.dms@2.0-service.rc
