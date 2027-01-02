@@ -68,7 +68,7 @@ fun ExpressiveMenuOption(
         selected = selected,
         text = { MenuLabel(text, icon) },
         shapes = MenuDefaults.itemShape(index = index, count = count),
-        trailingContent = if (selected) {
+        trailingIcon = if (selected) {
             {
                 Icon(
                     imageVector = Icons.Rounded.Check,
